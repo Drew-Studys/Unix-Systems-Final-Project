@@ -40,6 +40,7 @@ GAME_OPTIONS = [
     "PONG",
     "GALAGA",
     "TETRIS",
+    "2048",
     "BACK TO MAIN MENU"
 ]
 
@@ -269,6 +270,10 @@ class ArcadeMenu:
 
             self.launch_screen("tetris.py")
 
+        elif selected == "2048":
+
+            self.launch_screen("2048.py")
+
         elif selected == "BACK TO MAIN MENU":
 
             self.in_games_menu = False
@@ -352,22 +357,15 @@ class ArcadeMenu:
         options = self.get_options()
 
         button_width = 480
-        button_height = 61
-        button_gap = 12
-
-        total_height = (
-            len(options) * button_height
-            + (len(options) - 1) * button_gap
-        )
-
-        start_y = 218
 
         if self.in_games_menu:
+            button_height = 49
+            button_gap = 8
+        else:
+            button_height = 54
+            button_gap = 9
 
-            start_y = (
-                275
-                - total_height // 4
-            )
+        start_y = 205
 
         rects = []
 
@@ -375,8 +373,7 @@ class ArcadeMenu:
 
             rect = pygame.Rect(
                 (WIDTH - button_width) // 2,
-                start_y
-                + index * (
+                start_y + index * (
                     button_height + button_gap
                 ),
                 button_width,
@@ -488,14 +485,14 @@ class ArcadeMenu:
             "8 / 2: MOVE     5: SELECT",
             self.small_font,
             GRAY,
-            (WIDTH // 2, 629)
+            (WIDTH // 2, 645)
         )
 
         self.draw_text(
             "ARROW KEYS AND MOUSE ALSO WORK",
             self.small_font,
             GRAY,
-            (WIDTH // 2, 659)
+            (WIDTH // 2, 674)
         )
 
         pygame.display.flip()
