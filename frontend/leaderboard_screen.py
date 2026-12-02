@@ -1,4 +1,5 @@
 
+
 import pygame
 import sqlite3
 import sys
@@ -15,7 +16,6 @@ FPS = 60
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 DATABASE_PATH = PROJECT_DIR / "data" / "arcade.db"
 
-# Match existing frontend colors
 BACKGROUND = (15, 23, 42)
 PANEL = (30, 41, 59)
 BUTTON = (51, 65, 85)
@@ -29,27 +29,62 @@ GOLD = (250, 204, 21)
 SILVER = (203, 213, 225)
 BRONZE = (205, 127, 50)
 
-# Keyboard / arcade controls
-UP_KEYS = (pygame.K_UP, pygame.K_8, pygame.K_KP8)
-DOWN_KEYS = (pygame.K_DOWN, pygame.K_2, pygame.K_KP2)
-LEFT_KEYS = (pygame.K_LEFT, pygame.K_4, pygame.K_KP4)
-RIGHT_KEYS = (pygame.K_RIGHT, pygame.K_6, pygame.K_KP6)
+# All six arcade games
+ARCADE_GAMES = [
+    "Snake",
+    "Pac-Man",
+    "Pong",
+    "Galaga",
+    "Tetris",
+    "2048"
+]
+
+UP_KEYS = (
+    pygame.K_UP,
+    pygame.K_8,
+    pygame.K_KP8,
+    pygame.K_w
+)
+
+DOWN_KEYS = (
+    pygame.K_DOWN,
+    pygame.K_2,
+    pygame.K_KP2,
+    pygame.K_s
+)
+
+LEFT_KEYS = (
+    pygame.K_LEFT,
+    pygame.K_4,
+    pygame.K_KP4,
+    pygame.K_a
+)
+
+RIGHT_KEYS = (
+    pygame.K_RIGHT,
+    pygame.K_6,
+    pygame.K_KP6,
+    pygame.K_d
+)
 
 SELECT_KEYS = (
     pygame.K_RETURN,
     pygame.K_KP_ENTER,
     pygame.K_5,
-    pygame.K_KP5
+    pygame.K_KP5,
+    pygame.K_SPACE
 )
 
-VISIBLE_GAMES = 5
+VISIBLE_GAMES = 6
 VISIBLE_SCORES = 6
+
 
 # ----------------------------------------
 # DATABASE FUNCTIONS
 # ----------------------------------------
 
 def table_exists(conn, table_name):
+
     result = conn.execute(
         """
         SELECT name
@@ -64,20 +99,32 @@ def table_exists(conn, table_name):
 
 def get_games():
     """
-    Retrieve games from the SQLite database.
+    Always show the six arcade games.
 
-    Expected table:
-        games(id, game_name)
+    Match each game with its SQLite ID
+    when a score has been recorded.
+
+    Also preserve any additional games
+    already stored in the database.
     """
 
+    games = [
+        {
+            "id": None,
+            "name": name
+        }
+        for name in ARCADE_GAMES
+    ]
+
     if not DATABASE_PATH.exists():
-        return [], "No games have been added yet."
+        return games, ""
 
     try:
+
         with sqlite3.connect(DATABASE_PATH) as conn:
 
             if not table_exists(conn, "games"):
-                return [], "No games have been added yet."
+                return games, ""
 
             rows = conn.execute(
                 """
@@ -87,37 +134,68 @@ def get_games():
                 """
             ).fetchall()
 
-        games = [
-            {"id": row[0], "name": row[1]}
-            for row in rows
-        ]
+        known_names = {
+            name.casefold(): index
+            for index, name in enumerate(ARCADE_GAMES)
+        }
+
+        for game_id, game_name in rows:
+
+            normalized_name = game_name.strip().casefold()
+
+            if normalized_name in known_names:
+
+                index = known_names[normalized_name]
+
+                games[index]["id"] = game_id
+
+            else:
+
+                games.append({
+                    "id": game_id,
+                    "name": game_name
+                })
 
         return games, ""
 
-    except sqlite3.Error:
-        return [], "Unable to load games from database."
+    except sqlite3.Error as error:
+
+        print("Game loading error:", error)
+
+        return games, "Unable to load database games."
 
 
 def get_leaderboard(game_id):
     """
-    Retrieve each player's best score for a game.
-
-    Expected tables:
-        players(id, username)
-        scores(player_id, game_id, score)
+    Retrieve each player's best score
+    for the selected game.
     """
 
+    if game_id is None:
+
+        return [], "No scores recorded for this game yet."
+
     if not DATABASE_PATH.exists():
-        return [], "Score database not found."
+
+        return [], "No scores recorded for this game yet."
 
     try:
+
         with sqlite3.connect(DATABASE_PATH) as conn:
 
-            required_tables = ["players", "games", "scores"]
+            required_tables = [
+                "players",
+                "games",
+                "scores"
+            ]
 
             for table in required_tables:
+
                 if not table_exists(conn, table):
-                    return [], "No scores recorded for this game yet."
+
+                    return [], (
+                        "No scores recorded for this game yet."
+                    )
 
             rows = conn.execute(
                 """
@@ -129,7 +207,9 @@ def get_leaderboard(game_id):
                 JOIN players
                     ON scores.player_id = players.id
                 WHERE scores.game_id = ?
-                GROUP BY players.id, players.username
+                GROUP BY
+                    players.id,
+                    players.username
                 ORDER BY
                     best_score DESC,
                     players.username COLLATE NOCASE ASC
@@ -140,6 +220,7 @@ def get_leaderboard(game_id):
         leaderboard = []
 
         for index, row in enumerate(rows):
+
             leaderboard.append({
                 "rank": index + 1,
                 "player_id": row[0],
@@ -149,7 +230,10 @@ def get_leaderboard(game_id):
 
         return leaderboard, ""
 
-    except sqlite3.Error:
+    except sqlite3.Error as error:
+
+        print("Leaderboard error:", error)
+
         return [], "Unable to load leaderboard."
 
 
@@ -160,6 +244,7 @@ def get_leaderboard(game_id):
 class LeaderboardScreen:
 
     def __init__(self):
+
         pygame.init()
         pygame.joystick.init()
 
@@ -199,7 +284,6 @@ class LeaderboardScreen:
         self.game_scroll = 0
         self.score_scroll = 0
 
-        # "games" or "scores"
         self.mode = "games"
         self.running = True
 
@@ -214,9 +298,16 @@ class LeaderboardScreen:
 
         self.joysticks = []
 
-        for index in range(pygame.joystick.get_count()):
-            joystick = pygame.joystick.Joystick(index)
+        for index in range(
+            pygame.joystick.get_count()
+        ):
+
+            joystick = pygame.joystick.Joystick(
+                index
+            )
+
             joystick.init()
+
             self.joysticks.append(joystick)
 
         self.refresh_games()
@@ -226,26 +317,33 @@ class LeaderboardScreen:
     # ------------------------------------
 
     def refresh_games(self):
+
         self.games, self.game_error = get_games()
 
         if self.games:
+
             self.selected_game_index = min(
                 self.selected_game_index,
                 len(self.games) - 1
             )
+
         else:
+
             self.selected_game_index = 0
 
         self.game_scroll = 0
 
     def select_game(self):
+
         if not self.games:
             return
 
-        game = self.games[self.selected_game_index]
+        game = self.games[
+            self.selected_game_index
+        ]
 
-        self.leaderboard, self.score_error = get_leaderboard(
-            game["id"]
+        self.leaderboard, self.score_error = (
+            get_leaderboard(game["id"])
         )
 
         self.score_scroll = 0
@@ -255,45 +353,86 @@ class LeaderboardScreen:
     # DRAWING HELPERS
     # ------------------------------------
 
-    def draw_text(self, text, font, color, center):
-        surface = font.render(str(text), True, color)
-        rect = surface.get_rect(center=center)
+    def draw_text(
+        self,
+        text,
+        font,
+        color,
+        center
+    ):
+
+        surface = font.render(
+            str(text),
+            True,
+            color
+        )
+
+        rect = surface.get_rect(
+            center=center
+        )
+
         self.screen.blit(surface, rect)
 
     def draw_fitted_text(
-        self, text, font, color, x, center_y, max_width
+        self,
+        text,
+        font,
+        color,
+        x,
+        center_y,
+        max_width
     ):
+
         text = str(text)
 
         if font.size(text)[0] > max_width:
+
             while (
                 len(text) > 1
-                and font.size(text + "...")[0] > max_width
+                and font.size(text + "...")[0]
+                > max_width
             ):
+
                 text = text[:-1]
 
             text += "..."
 
-        surface = font.render(text, True, color)
+        surface = font.render(
+            text,
+            True,
+            color
+        )
 
         self.screen.blit(
             surface,
-            (x, center_y - surface.get_height() // 2)
+            (
+                x,
+                center_y
+                - surface.get_height() // 2
+            )
         )
 
     def draw_background(self):
+
         self.screen.fill(BACKGROUND)
 
         border = pygame.Rect(
-            35, 35, WIDTH - 70, HEIGHT - 70
+            35,
+            35,
+            WIDTH - 70,
+            HEIGHT - 70
         )
 
         pygame.draw.rect(
-            self.screen, PANEL, border, 3,
+            self.screen,
+            PANEL,
+            border,
+            3,
             border_radius=15
         )
 
     def draw_header(self):
+
         self.draw_text(
             "IUP ARCADE",
             self.title_font,
@@ -309,11 +448,15 @@ class LeaderboardScreen:
         )
 
         pygame.draw.line(
-            self.screen, CYAN,
-            (130, 175), (830, 175), 2
+            self.screen,
+            CYAN,
+            (130, 175),
+            (830, 175),
+            2
         )
 
     def draw_back_button(self, label):
+
         pygame.draw.rect(
             self.screen,
             SELECTED,
@@ -341,46 +484,47 @@ class LeaderboardScreen:
     # ------------------------------------
 
     def draw_game_menu(self):
+
         self.clickable_games = []
 
         self.draw_text(
             "SELECT A GAME",
             self.font,
             WHITE,
-            (WIDTH // 2, 215)
+            (WIDTH // 2, 210)
         )
 
         if not self.games:
-            message = (
-                self.game_error
-                or "No games have been added yet."
-            )
 
             self.draw_text(
-                message,
+                self.game_error
+                or "No games available.",
                 self.small_font,
                 GRAY,
                 (WIDTH // 2, 345)
             )
 
-            self.draw_text(
-                "Games will appear when added to SQLite.",
-                self.small_font,
-                CYAN,
-                (WIDTH // 2, 385)
-            )
-
         else:
-            # Keep highlighted game visible
-            if self.selected_game_index < self.game_scroll:
-                self.game_scroll = self.selected_game_index
 
             if (
                 self.selected_game_index
-                >= self.game_scroll + VISIBLE_GAMES
+                < self.game_scroll
             ):
+
                 self.game_scroll = (
-                    self.selected_game_index - VISIBLE_GAMES + 1
+                    self.selected_game_index
+                )
+
+            if (
+                self.selected_game_index
+                >= self.game_scroll
+                + VISIBLE_GAMES
+            ):
+
+                self.game_scroll = (
+                    self.selected_game_index
+                    - VISIBLE_GAMES
+                    + 1
                 )
 
             end = min(
@@ -391,19 +535,26 @@ class LeaderboardScreen:
             for visible_index, index in enumerate(
                 range(self.game_scroll, end)
             ):
+
                 game = self.games[index]
 
-                y = 255 + visible_index * 62
+                # Six games fit above the back button.
+                y = 243 + visible_index * 56
 
                 rect = pygame.Rect(
-                    190, y, 580, 54
+                    190,
+                    y,
+                    580,
+                    49
                 )
 
                 selected = (
                     index == self.selected_game_index
                 )
 
-                color = SELECTED if selected else PANEL
+                color = (
+                    SELECTED if selected else PANEL
+                )
 
                 pygame.draw.rect(
                     self.screen,
@@ -413,6 +564,7 @@ class LeaderboardScreen:
                 )
 
                 if selected:
+
                     pygame.draw.rect(
                         self.screen,
                         CYAN,
@@ -435,12 +587,13 @@ class LeaderboardScreen:
                 )
 
             if len(self.games) > VISIBLE_GAMES:
+
                 self.draw_text(
                     f"GAME {self.selected_game_index + 1}"
                     f" OF {len(self.games)}",
                     self.small_font,
                     GRAY,
-                    (WIDTH // 2, 575)
+                    (WIDTH // 2, 581)
                 )
 
         self.draw_back_button("BACK")
@@ -457,10 +610,13 @@ class LeaderboardScreen:
     # ------------------------------------
 
     def draw_score_menu(self):
+
         if not self.games:
             return
 
-        game = self.games[self.selected_game_index]
+        game = self.games[
+            self.selected_game_index
+        ]
 
         self.draw_fitted_text(
             game["name"].upper(),
@@ -471,7 +627,6 @@ class LeaderboardScreen:
             580
         )
 
-        # Column headings
         self.draw_text(
             "RANK",
             self.small_font,
@@ -494,6 +649,7 @@ class LeaderboardScreen:
         )
 
         if not self.leaderboard:
+
             self.draw_text(
                 self.score_error
                 or "No scores recorded for this game yet.",
@@ -503,6 +659,7 @@ class LeaderboardScreen:
             )
 
         else:
+
             visible_scores = self.leaderboard[
                 self.score_scroll:
                 self.score_scroll + VISIBLE_SCORES
@@ -511,6 +668,7 @@ class LeaderboardScreen:
             for visible_index, player in enumerate(
                 visible_scores
             ):
+
                 y = 290 + visible_index * 47
 
                 rect = pygame.Rect(
@@ -527,12 +685,19 @@ class LeaderboardScreen:
                 rank = player["rank"]
 
                 if rank == 1:
+
                     rank_color = GOLD
+
                 elif rank == 2:
+
                     rank_color = SILVER
+
                 elif rank == 3:
+
                     rank_color = BRONZE
+
                 else:
+
                     rank_color = WHITE
 
                 self.draw_text(
@@ -554,8 +719,11 @@ class LeaderboardScreen:
                 score = player["score"]
 
                 if isinstance(score, (int, float)):
+
                     score_text = f"{score:,}"
+
                 else:
+
                     score_text = str(score)
 
                 self.draw_text(
@@ -566,6 +734,7 @@ class LeaderboardScreen:
                 )
 
             if len(self.leaderboard) > VISIBLE_SCORES:
+
                 self.draw_text(
                     f"Showing {self.score_scroll + 1}-"
                     f"{self.score_scroll + len(visible_scores)}"
@@ -589,12 +758,16 @@ class LeaderboardScreen:
     # ------------------------------------
 
     def draw(self):
+
         self.draw_background()
         self.draw_header()
 
         if self.mode == "games":
+
             self.draw_game_menu()
+
         else:
+
             self.draw_score_menu()
 
         pygame.display.flip()
@@ -604,17 +777,22 @@ class LeaderboardScreen:
     # ------------------------------------
 
     def move_selection(self, direction):
+
         if self.mode == "games":
 
             if self.games:
+
                 self.selected_game_index = (
-                    self.selected_game_index + direction
+                    self.selected_game_index
+                    + direction
                 ) % len(self.games)
 
         else:
+
             max_scroll = max(
                 0,
-                len(self.leaderboard) - VISIBLE_SCORES
+                len(self.leaderboard)
+                - VISIBLE_SCORES
             )
 
             self.score_scroll = max(
@@ -626,24 +804,34 @@ class LeaderboardScreen:
             )
 
     def select_option(self):
+
         if self.mode == "games":
+
             self.select_game()
+
         else:
+
             self.mode = "games"
 
     def go_back(self):
+
         if self.mode == "scores":
+
             self.mode = "games"
+
         else:
+
             self.running = False
 
     def joystick_move(self, direction):
+
         now = pygame.time.get_ticks()
 
         if (
             now - self.last_joystick_move
             >= self.joystick_delay
         ):
+
             self.move_selection(direction)
             self.last_joystick_move = now
 
@@ -652,82 +840,131 @@ class LeaderboardScreen:
     # ------------------------------------
 
     def handle_events(self):
+
         for event in pygame.event.get():
 
             if event.type == pygame.QUIT:
+
                 self.running = False
 
             elif event.type == pygame.KEYDOWN:
+
                 key = event.key
 
                 if key == pygame.K_ESCAPE:
+
                     self.go_back()
 
                 elif key in UP_KEYS:
+
                     self.move_selection(-1)
 
                 elif key in DOWN_KEYS:
+
                     self.move_selection(1)
 
                 elif key in LEFT_KEYS:
+
                     if self.mode == "games":
+
                         self.move_selection(-1)
 
                 elif key in RIGHT_KEYS:
+
                     if self.mode == "games":
+
                         self.move_selection(1)
 
                 elif key in SELECT_KEYS:
+
                     self.select_option()
 
             elif event.type == pygame.MOUSEBUTTONDOWN:
 
                 if event.button == 1:
 
-                    if self.back_button.collidepoint(event.pos):
+                    if self.back_button.collidepoint(
+                        event.pos
+                    ):
+
                         self.go_back()
 
                     elif self.mode == "games":
+
                         for rect, index in self.clickable_games:
+
                             if rect.collidepoint(event.pos):
-                                self.selected_game_index = index
+
+                                self.selected_game_index = (
+                                    index
+                                )
+
                                 self.select_game()
                                 break
 
             elif event.type == pygame.MOUSEWHEEL:
+
                 if self.mode == "scores":
-                    self.move_selection(-event.y)
+
+                    self.move_selection(
+                        -event.y
+                    )
+
+                elif self.mode == "games":
+
+                    self.move_selection(
+                        -event.y
+                    )
 
             elif event.type == pygame.JOYHATMOTION:
+
                 dx, dy = event.value
 
                 if dy > 0:
+
                     self.joystick_move(-1)
+
                 elif dy < 0:
+
                     self.joystick_move(1)
 
                 elif dx and self.mode == "games":
+
                     self.joystick_move(dx)
 
             elif event.type == pygame.JOYAXISMOTION:
 
                 if event.axis == 1:
+
                     if event.value > 0.8:
+
                         self.joystick_move(1)
+
                     elif event.value < -0.8:
+
                         self.joystick_move(-1)
 
-                elif event.axis == 0 and self.mode == "games":
+                elif (
+                    event.axis == 0
+                    and self.mode == "games"
+                ):
+
                     if event.value > 0.8:
+
                         self.joystick_move(1)
+
                     elif event.value < -0.8:
+
                         self.joystick_move(-1)
 
             elif event.type == pygame.JOYBUTTONDOWN:
+
                 if event.button == 0:
+
                     self.select_option()
 
                 elif event.button == 1:
+
                     self.go_back()
 
     # ------------------------------------
@@ -735,9 +972,12 @@ class LeaderboardScreen:
     # ------------------------------------
 
     def run(self):
+
         while self.running:
+
             self.handle_events()
             self.draw()
+
             self.clock.tick(FPS)
 
         pygame.quit()
@@ -748,6 +988,8 @@ class LeaderboardScreen:
 # ----------------------------------------
 
 if __name__ == "__main__":
+
     leaderboard = LeaderboardScreen()
     leaderboard.run()
+
     sys.exit(0)
