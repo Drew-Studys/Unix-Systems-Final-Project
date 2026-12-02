@@ -40,13 +40,29 @@ RED = (248, 113, 113)
 UP_KEYS = (
     pygame.K_UP,
     pygame.K_8,
-    pygame.K_KP8
+    pygame.K_KP8,
+    pygame.K_w
 )
 
 DOWN_KEYS = (
     pygame.K_DOWN,
     pygame.K_2,
-    pygame.K_KP2
+    pygame.K_KP2,
+    pygame.K_s
+)
+
+LEFT_KEYS = (
+    pygame.K_LEFT,
+    pygame.K_4,
+    pygame.K_KP4,
+    pygame.K_a
+)
+
+RIGHT_KEYS = (
+    pygame.K_RIGHT,
+    pygame.K_6,
+    pygame.K_KP6,
+    pygame.K_d
 )
 
 BACK_KEYS = (
@@ -59,44 +75,181 @@ BACK_KEYS = (
 
 VISIBLE_ACHIEVEMENTS = 5
 
+
 # ----------------------------------------
 # ACHIEVEMENT DEFINITIONS
 # ----------------------------------------
 
-# These are the available achievements.
-#
-# An achievement is only marked unlocked
-# when it exists in the SQLite database.
-#
-# Automatic unlocking will be added later
-# when we integrate game score tracking.
+ACHIEVEMENTS = {
 
-ACHIEVEMENTS = [
-    {
-        "name": "First Steps",
-        "description": "Complete your first game."
-    },
-    {
-        "name": "Getting Started",
-        "description": "Complete 10 games."
-    },
-    {
-        "name": "Arcade Veteran",
-        "description": "Complete 50 games."
-    },
-    {
-        "name": "High Scorer",
-        "description": "Earn 1,000 points in one game."
-    },
-    {
-        "name": "Score Master",
-        "description": "Earn 10,000 points in one game."
-    },
-    {
-        "name": "Champion",
-        "description": "Reach first place on a leaderboard."
-    }
-]
+    "GENERAL": [
+        {
+            "name": "First Steps",
+            "description": "Complete your first game."
+        },
+        {
+            "name": "Getting Started",
+            "description": "Complete 10 games."
+        },
+        {
+            "name": "Arcade Veteran",
+            "description": "Complete 50 games."
+        },
+        {
+            "name": "High Scorer",
+            "description": "Earn 1,000 points in one game."
+        },
+        {
+            "name": "Score Master",
+            "description": "Earn 10,000 points in one game."
+        },
+        {
+            "name": "Champion",
+            "description": "Reach first place on a leaderboard."
+        }
+    ],
+
+    "SNAKE": [
+        {
+            "name": "First Bite",
+            "description": "Eat your first apple."
+        },
+        {
+            "name": "Hungry Snake",
+            "description": "Eat 25 apples in one game."
+        },
+        {
+            "name": "Snake Champion",
+            "description": "Eat 100 apples in one game."
+        },
+        {
+            "name": "Snake Master",
+            "description": "Fill the entire board once."
+        },
+        {
+            "name": "Snake Legend",
+            "description": "Fill the entire board twice."
+        }
+    ],
+
+    "PAC-MAN": [
+        {
+            "name": "Ghost Hunter",
+            "description": "Eat your first ghost."
+        },
+        {
+            "name": "Ghost Buster",
+            "description": "Eat 10 ghosts in one game."
+        },
+        {
+            "name": "Pac-Man Champion",
+            "description": "Complete Level 1."
+        },
+        {
+            "name": "Pac-Man Master",
+            "description": "Complete 5 levels in one game."
+        },
+        {
+            "name": "Pac-Man Legend",
+            "description": "Complete 10 levels in one game."
+        }
+    ],
+
+    "PONG": [
+        {
+            "name": "First Victory",
+            "description": "Win your first Pong match."
+        },
+        {
+            "name": "Shutout",
+            "description": "Win a match 7-0."
+        },
+        {
+            "name": "Pong Champion",
+            "description": "Beat the AI on Medium."
+        },
+        {
+            "name": "Pong Master",
+            "description": "Beat the AI on Hard."
+        },
+        {
+            "name": "Pong Legend",
+            "description": "Win 7-0 against Hard AI."
+        }
+    ],
+
+    "GALAGA": [
+        {
+            "name": "First Blood",
+            "description": "Destroy your first enemy."
+        },
+        {
+            "name": "Alien Hunter",
+            "description": "Destroy 100 enemies in one game."
+        },
+        {
+            "name": "Galaga Champion",
+            "description": "Complete Wave 5."
+        },
+        {
+            "name": "Galaga Master",
+            "description": "Complete Wave 10."
+        },
+        {
+            "name": "Galaga Legend",
+            "description": "Complete Wave 20."
+        }
+    ],
+
+    "TETRIS": [
+        {
+            "name": "First Line",
+            "description": "Clear your first line."
+        },
+        {
+            "name": "Tetris!",
+            "description": "Clear 4 lines simultaneously."
+        },
+        {
+            "name": "Tetris Champion",
+            "description": "Reach Level 5."
+        },
+        {
+            "name": "Tetris Master",
+            "description": "Reach Level 10."
+        },
+        {
+            "name": "Tetris Legend",
+            "description": "Reach Level 20."
+        }
+    ],
+
+    "2048": [
+        {
+            "name": "First Merge",
+            "description": "Merge two tiles for the first time."
+        },
+        {
+            "name": "Getting Bigger",
+            "description": "Create a 128 tile."
+        },
+        {
+            "name": "2048 Champion",
+            "description": "Create a 512 tile."
+        },
+        {
+            "name": "2048 Master",
+            "description": "Create a 1024 tile."
+        },
+        {
+            "name": "2048 Legend",
+            "description": "Create a 2048 tile."
+        }
+    ]
+}
+
+
+CATEGORIES = list(ACHIEVEMENTS.keys())
 
 
 # ----------------------------------------
@@ -104,10 +257,6 @@ ACHIEVEMENTS = [
 # ----------------------------------------
 
 def get_current_player():
-    """
-    Load the currently selected player
-    from our player management backend.
-    """
 
     try:
         return players.get_active_player()
@@ -117,12 +266,6 @@ def get_current_player():
 
 
 def get_unlocked_achievements(player):
-    """
-    Retrieve the player's achievements
-    from the SQLite database.
-
-    Guests do not have saved achievements.
-    """
 
     if player is None or player.get("guest", False):
         return {}
@@ -133,17 +276,21 @@ def get_unlocked_achievements(player):
         return {}
 
     try:
+
         records = database.get_player_achievements(
             player_id
         )
 
         return {
-            record["achievement_name"]: record["unlocked_at"]
+            record["achievement_name"]:
+            record["unlocked_at"]
             for record in records
         }
 
     except sqlite3.Error as error:
+
         print("Error loading achievements:", error)
+
         return {}
 
 
@@ -179,15 +326,19 @@ class AchievementsScreen:
         )
 
         self.font = pygame.font.SysFont(
-            "arial", 24, bold=True
+            "arial", 23, bold=True
         )
 
         self.small_font = pygame.font.SysFont(
-            "arial", 19
+            "arial", 18
         )
 
         self.tiny_font = pygame.font.SysFont(
-            "arial", 16
+            "arial", 15
+        )
+
+        self.tab_font = pygame.font.SysFont(
+            "arial", 15, bold=True
         )
 
         self.player = get_current_player()
@@ -196,7 +347,9 @@ class AchievementsScreen:
             self.player
         )
 
+        self.category_index = 0
         self.scroll_position = 0
+
         self.running = True
 
         self.back_button = pygame.Rect(
@@ -208,13 +361,34 @@ class AchievementsScreen:
 
         self.joysticks = []
 
-        for index in range(pygame.joystick.get_count()):
-            joystick = pygame.joystick.Joystick(index)
+        for index in range(
+            pygame.joystick.get_count()
+        ):
+
+            joystick = pygame.joystick.Joystick(
+                index
+            )
+
             joystick.init()
+
             self.joysticks.append(joystick)
 
     # ------------------------------------
-    # REFRESH ACHIEVEMENTS
+    # CURRENT CATEGORY
+    # ------------------------------------
+
+    def get_category(self):
+
+        return CATEGORIES[self.category_index]
+
+    def get_current_achievements(self):
+
+        category = self.get_category()
+
+        return ACHIEVEMENTS[category]
+
+    # ------------------------------------
+    # REFRESH DATA
     # ------------------------------------
 
     def refresh_data(self):
@@ -224,6 +398,20 @@ class AchievementsScreen:
         self.unlocked = get_unlocked_achievements(
             self.player
         )
+
+    # ------------------------------------
+    # SWITCH GAME
+    # ------------------------------------
+
+    def change_category(self, direction):
+
+        self.category_index = (
+            self.category_index + direction
+        ) % len(CATEGORIES)
+
+        self.scroll_position = 0
+
+        self.refresh_data()
 
     # ------------------------------------
     # DRAWING HELPERS
@@ -254,10 +442,7 @@ class AchievementsScreen:
         self.screen.fill(BACKGROUND)
 
         border = pygame.Rect(
-            35,
-            35,
-            WIDTH - 70,
-            HEIGHT - 70
+            35, 35, WIDTH - 70, HEIGHT - 70
         )
 
         pygame.draw.rect(
@@ -278,27 +463,35 @@ class AchievementsScreen:
             "IUP ARCADE",
             self.title_font,
             CYAN,
-            (WIDTH // 2, 65)
+            (WIDTH // 2, 53)
         )
 
         self.draw_text(
             "ACHIEVEMENTS",
             self.heading_font,
             WHITE,
-            (WIDTH // 2, 120)
+            (WIDTH // 2, 107)
         )
 
         if self.player is None:
+
             player_name = "NO PLAYER SELECTED"
 
+        elif self.player.get("guest", False):
+
+            player_name = "GUEST"
+
         else:
-            player_name = self.player["username"]
+
+            player_name = self.player.get(
+                "username", "UNKNOWN"
+            )
 
         self.draw_text(
             f"PLAYER: {player_name}",
             self.small_font,
             GRAY,
-            (WIDTH // 2, 157)
+            (WIDTH // 2, 147)
         )
 
     # ------------------------------------
@@ -307,11 +500,19 @@ class AchievementsScreen:
 
     def draw_progress(self):
 
-        total = len(ACHIEVEMENTS)
+        all_achievements = []
+
+        for category in CATEGORIES:
+
+            all_achievements.extend(
+                ACHIEVEMENTS[category]
+            )
+
+        total = len(all_achievements)
 
         unlocked_count = sum(
             1
-            for achievement in ACHIEVEMENTS
+            for achievement in all_achievements
             if achievement["name"] in self.unlocked
         )
 
@@ -325,11 +526,11 @@ class AchievementsScreen:
             f"{unlocked_count} / {total} UNLOCKED",
             self.small_font,
             CYAN,
-            (WIDTH // 2, 190)
+            (WIDTH // 2, 181)
         )
 
         bar_background = pygame.Rect(
-            190, 211, 580, 9
+            190, 201, 580, 9
         )
 
         pygame.draw.rect(
@@ -344,6 +545,7 @@ class AchievementsScreen:
         )
 
         if filled_width > 0:
+
             filled_rect = pygame.Rect(
                 bar_background.x,
                 bar_background.y,
@@ -359,27 +561,135 @@ class AchievementsScreen:
             )
 
     # ------------------------------------
+    # CATEGORY TABS
+    # ------------------------------------
+
+    def get_tab_rects(self):
+
+        tab_width = 116
+        tab_gap = 7
+
+        total_width = (
+            len(CATEGORIES) * tab_width
+            + (len(CATEGORIES) - 1) * tab_gap
+        )
+
+        start_x = (
+            WIDTH - total_width
+        ) // 2
+
+        rects = []
+
+        for index in range(len(CATEGORIES)):
+
+            rect = pygame.Rect(
+                start_x + index * (
+                    tab_width + tab_gap
+                ),
+                230,
+                tab_width,
+                37
+            )
+
+            rects.append(rect)
+
+        return rects
+
+    def draw_tabs(self):
+
+        rects = self.get_tab_rects()
+
+        for index, category in enumerate(
+            CATEGORIES
+        ):
+
+            rect = rects[index]
+
+            selected = (
+                index == self.category_index
+            )
+
+            color = (
+                SELECTED if selected else BUTTON
+            )
+
+            pygame.draw.rect(
+                self.screen,
+                color,
+                rect,
+                border_radius=7
+            )
+
+            if selected:
+
+                pygame.draw.rect(
+                    self.screen,
+                    CYAN,
+                    rect,
+                    2,
+                    border_radius=7
+                )
+
+            self.draw_text(
+                category,
+                self.tab_font,
+                WHITE,
+                rect.center
+            )
+
+    # ------------------------------------
+    # CATEGORY PROGRESS
+    # ------------------------------------
+
+    def draw_category_progress(self):
+
+        achievements = (
+            self.get_current_achievements()
+        )
+
+        unlocked_count = sum(
+            1
+            for achievement in achievements
+            if achievement["name"] in self.unlocked
+        )
+
+        self.draw_text(
+            f"{self.get_category()} - "
+            f"{unlocked_count} / "
+            f"{len(achievements)} UNLOCKED",
+            self.small_font,
+            CYAN,
+            (WIDTH // 2, 292)
+        )
+
+    # ------------------------------------
     # ACHIEVEMENT CARDS
     # ------------------------------------
 
     def draw_achievement_cards(self):
 
+        achievements = (
+            self.get_current_achievements()
+        )
+
         end = min(
             self.scroll_position
             + VISIBLE_ACHIEVEMENTS,
-            len(ACHIEVEMENTS)
+            len(achievements)
         )
 
-        visible = ACHIEVEMENTS[
+        visible = achievements[
             self.scroll_position:end
         ]
 
-        for index, achievement in enumerate(visible):
+        for index, achievement in enumerate(
+            visible
+        ):
 
-            y = 239 + index * 66
+            y = 319 + index * 51
 
             rect = pygame.Rect(
-                135, y, 690, 60
+                135, y, 690, 46
             )
 
             unlocked = (
@@ -391,28 +701,29 @@ class AchievementsScreen:
                 self.screen,
                 PANEL,
                 rect,
-                border_radius=10
+                border_radius=8
             )
 
             if unlocked:
+
                 pygame.draw.rect(
                     self.screen,
                     GREEN,
                     rect,
                     2,
-                    border_radius=10
+                    border_radius=8
                 )
 
-            # Status symbol
             symbol_rect = pygame.Rect(
-                151, y + 10, 40, 40
+                150, y + 6, 34, 34
             )
 
             pygame.draw.rect(
                 self.screen,
-                (22, 78, 99) if unlocked else BUTTON,
+                (22, 78, 99)
+                if unlocked else BUTTON,
                 symbol_rect,
-                border_radius=8
+                border_radius=7
             )
 
             self.draw_text(
@@ -422,8 +733,7 @@ class AchievementsScreen:
                 symbol_rect.center
             )
 
-            # Achievement name
-            name_surface = self.font.render(
+            name_surface = self.small_font.render(
                 achievement["name"],
                 True,
                 WHITE
@@ -431,12 +741,11 @@ class AchievementsScreen:
 
             self.screen.blit(
                 name_surface,
-                (208, y + 7)
+                (199, y + 4)
             )
 
-            # Achievement description
             description_surface = (
-                self.small_font.render(
+                self.tiny_font.render(
                     achievement["description"],
                     True,
                     GRAY
@@ -445,10 +754,9 @@ class AchievementsScreen:
 
             self.screen.blit(
                 description_surface,
-                (208, y + 35)
+                (199, y + 26)
             )
 
-            # Unlock status
             status = (
                 "UNLOCKED"
                 if unlocked
@@ -459,18 +767,17 @@ class AchievementsScreen:
                 status,
                 self.tiny_font,
                 GREEN if unlocked else GRAY,
-                (757, y + 30)
+                (758, y + 23)
             )
 
-        # Scroll indicator
-        if len(ACHIEVEMENTS) > VISIBLE_ACHIEVEMENTS:
+        if len(achievements) > VISIBLE_ACHIEVEMENTS:
 
             self.draw_text(
                 f"{self.scroll_position + 1}-"
-                f"{end} OF {len(ACHIEVEMENTS)}",
+                f"{end} OF {len(achievements)}",
                 self.tiny_font,
                 GRAY,
-                (WIDTH // 2, 578)
+                (WIDTH // 2, 581)
             )
 
     # ------------------------------------
@@ -510,11 +817,15 @@ class AchievementsScreen:
         self.draw_background()
         self.draw_header()
         self.draw_progress()
+        self.draw_tabs()
+        self.draw_category_progress()
         self.draw_achievement_cards()
         self.draw_back_button()
 
         self.draw_text(
-            "8 / 2: Scroll    5: Back    ESC: Back",
+            "4 / 6: Change Game    "
+            "8 / 2: Scroll    "
+            "5: Back",
             self.small_font,
             GRAY,
             (WIDTH // 2, 670)
@@ -528,9 +839,13 @@ class AchievementsScreen:
 
     def move_selection(self, direction):
 
+        achievements = (
+            self.get_current_achievements()
+        )
+
         max_scroll = max(
             0,
-            len(ACHIEVEMENTS)
+            len(achievements)
             - VISIBLE_ACHIEVEMENTS
         )
 
@@ -542,7 +857,11 @@ class AchievementsScreen:
             )
         )
 
-    def joystick_move(self, direction):
+    def joystick_move(
+        self,
+        direction,
+        change_game=False
+    ):
 
         now = pygame.time.get_ticks()
 
@@ -551,7 +870,13 @@ class AchievementsScreen:
             >= self.joystick_delay
         ):
 
-            self.move_selection(direction)
+            if change_game:
+
+                self.change_category(direction)
+
+            else:
+
+                self.move_selection(direction)
 
             self.last_joystick_move = now
 
@@ -564,20 +889,33 @@ class AchievementsScreen:
         for event in pygame.event.get():
 
             if event.type == pygame.QUIT:
+
                 self.running = False
 
             elif event.type == pygame.KEYDOWN:
 
                 if event.key in BACK_KEYS:
+
                     self.running = False
 
+                elif event.key in LEFT_KEYS:
+
+                    self.change_category(-1)
+
+                elif event.key in RIGHT_KEYS:
+
+                    self.change_category(1)
+
                 elif event.key in UP_KEYS:
+
                     self.move_selection(-1)
 
                 elif event.key in DOWN_KEYS:
+
                     self.move_selection(1)
 
                 elif event.key == pygame.K_r:
+
                     self.refresh_data()
 
             elif event.type == pygame.MOUSEBUTTONDOWN:
@@ -587,35 +925,89 @@ class AchievementsScreen:
                     if self.back_button.collidepoint(
                         event.pos
                     ):
+
                         self.running = False
+
+                    else:
+
+                        for index, rect in enumerate(
+                            self.get_tab_rects()
+                        ):
+
+                            if rect.collidepoint(
+                                event.pos
+                            ):
+
+                                self.category_index = index
+                                self.scroll_position = 0
+
+                                self.refresh_data()
+                                break
 
             elif event.type == pygame.MOUSEWHEEL:
 
-                self.move_selection(-event.y)
+                self.move_selection(
+                    -event.y
+                )
 
             elif event.type == pygame.JOYHATMOTION:
 
                 dx, dy = event.value
 
-                if dy > 0:
+                if dx > 0:
+
+                    self.joystick_move(
+                        1,
+                        change_game=True
+                    )
+
+                elif dx < 0:
+
+                    self.joystick_move(
+                        -1,
+                        change_game=True
+                    )
+
+                elif dy > 0:
+
                     self.joystick_move(-1)
 
                 elif dy < 0:
+
                     self.joystick_move(1)
 
             elif event.type == pygame.JOYAXISMOTION:
 
-                if event.axis == 1:
+                if event.axis == 0:
 
                     if event.value > 0.8:
+
+                        self.joystick_move(
+                            1,
+                            change_game=True
+                        )
+
+                    elif event.value < -0.8:
+
+                        self.joystick_move(
+                            -1,
+                            change_game=True
+                        )
+
+                elif event.axis == 1:
+
+                    if event.value > 0.8:
+
                         self.joystick_move(1)
 
                     elif event.value < -0.8:
+
                         self.joystick_move(-1)
 
             elif event.type == pygame.JOYBUTTONDOWN:
 
                 if event.button in (0, 1):
+
                     self.running = False
 
     # ------------------------------------
@@ -625,8 +1017,10 @@ class AchievementsScreen:
     def run(self):
 
         while self.running:
+
             self.handle_events()
             self.draw()
+
             self.clock.tick(FPS)
 
         pygame.quit()
