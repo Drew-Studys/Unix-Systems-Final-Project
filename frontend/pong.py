@@ -4,6 +4,7 @@ import random
 import math
 import sys
 from pathlib import Path
+from collections import deque
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 
@@ -12,6 +13,7 @@ if str(PROJECT_DIR) not in sys.path:
 
 from backend import players
 from backend import scores
+from backend import database
 
 
 # ----------------------------------------
@@ -156,10 +158,143 @@ class PongGame:
         self.result = None
         self.score_saved = False
 
+        # Achievement notifications
+        database.initialize_database()
+
+        self.achievement_queue = deque()
+        self.active_achievement = None
+        self.achievement_time = 0
+
+        self.achievement_font = pygame.font.SysFont(
+            "arial", 19, bold=True
+        )
+
         self.reset_match()
 
         # Always start at the difficulty menu.
         self.state = "MENU"
+
+    # ------------------------------------
+    # ACHIEVEMENTS
+    # ------------------------------------
+
+    def unlock_achievement(self, name):
+
+        if self.player is None:
+            return
+
+        if self.player.get("guest", False):
+            return
+
+        player_id = self.player.get("id")
+
+        if player_id is None:
+            return
+
+        if database.unlock_achievement(
+            player_id, name
+        ):
+
+            self.achievement_queue.append(name)
+
+            print(
+                "Achievement unlocked:",
+                name
+            )
+
+    def check_pong_achievements(self):
+
+        # Achievements only count when
+        # the player wins a completed match.
+        if not self.player_won:
+            return
+
+        self.unlock_achievement(
+            "First Victory"
+        )
+
+        if self.computer_score == 0:
+
+            self.unlock_achievement(
+                "Shutout"
+            )
+
+        if self.difficulty == "MEDIUM":
+
+            self.unlock_achievement(
+                "Pong Champion"
+            )
+
+        elif self.difficulty == "HARD":
+
+            self.unlock_achievement(
+                "Pong Master"
+            )
+
+            if self.computer_score == 0:
+
+                self.unlock_achievement(
+                    "Pong Legend"
+                )
+
+    def update_achievement_notification(self):
+
+        now = pygame.time.get_ticks()
+
+        if self.active_achievement is not None:
+
+            if now - self.achievement_time >= 3000:
+
+                self.active_achievement = None
+
+        if (
+            self.active_achievement is None
+            and self.achievement_queue
+        ):
+
+            self.active_achievement = (
+                self.achievement_queue.popleft()
+            )
+
+            self.achievement_time = now
+
+    def draw_achievement_notification(self):
+
+        if self.active_achievement is None:
+            return
+
+        rect = pygame.Rect(
+            250, 590, 460, 72
+        )
+
+        pygame.draw.rect(
+            self.screen,
+            (22, 78, 69),
+            rect,
+            border_radius=10
+        )
+
+        pygame.draw.rect(
+            self.screen,
+            GREEN,
+            rect,
+            2,
+            border_radius=10
+        )
+
+        self.draw_text(
+            "ACHIEVEMENT UNLOCKED!",
+            self.achievement_font,
+            YELLOW,
+            (WIDTH // 2, 612)
+        )
+
+        self.draw_text(
+            self.active_achievement,
+            self.font,
+            WHITE,
+            (WIDTH // 2, 641)
+        )
 
     # ------------------------------------
     # TEXT HELPER
@@ -207,6 +342,9 @@ class PongGame:
         self.ai_timer = 0
 
         self.rally_hits = 0
+
+        self.achievement_queue.clear()
+        self.active_achievement = None
 
         self.reset_ball(
             random.choice([-1, 1])
@@ -588,6 +726,10 @@ class PongGame:
 
             arcade_score = 0
 
+        # Check Pong-specific achievements
+        # only after the match finishes.
+        self.check_pong_achievements()
+
         self.result = scores.record_game_score(
             "Pong",
             arcade_score
@@ -606,6 +748,10 @@ class PongGame:
             for achievement in (
                 self.result["achievements"]
             ):
+
+                self.achievement_queue.append(
+                    achievement
+                )
 
                 print(
                     "Achievement unlocked:",
@@ -1198,6 +1344,8 @@ class PongGame:
         else:
             self.draw_game()
 
+        self.draw_achievement_notification()
+
         pygame.display.flip()
 
     # ------------------------------------
@@ -1225,6 +1373,8 @@ class PongGame:
             if self.state == "PLAYING":
 
                 self.move_ball(dt)
+
+            self.update_achievement_notification()
 
             self.draw()
 
