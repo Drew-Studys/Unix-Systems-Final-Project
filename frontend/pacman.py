@@ -17,6 +17,7 @@ if str(PROJECT_DIR) not in sys.path:
 
 from backend import players
 from backend import scores
+from backend import database
 
 
 # ----------------------------------------
@@ -67,15 +68,12 @@ MOVE_KEYS = {
     pygame.K_UP: UP,
     pygame.K_8: UP,
     pygame.K_KP8: UP,
-
     pygame.K_DOWN: DOWN,
     pygame.K_2: DOWN,
     pygame.K_KP2: DOWN,
-
     pygame.K_LEFT: LEFT,
     pygame.K_4: LEFT,
     pygame.K_KP4: LEFT,
-
     pygame.K_RIGHT: RIGHT,
     pygame.K_6: RIGHT,
     pygame.K_KP6: RIGHT
@@ -146,15 +144,12 @@ SCATTER_TARGETS = [
 class Ghost:
 
     def __init__(self, index):
-
         self.index = index
         self.start = GHOST_STARTS[index]
         self.color = GHOST_COLORS[index]
-
         self.reset()
 
     def reset(self):
-
         self.position = self.start
         self.previous_position = self.start
         self.direction = random.choice(DIRECTIONS)
@@ -194,7 +189,6 @@ class PacmanGame:
         )
 
         self.player = players.get_active_player()
-
         self.running = True
 
         self.joysticks = []
@@ -205,12 +199,10 @@ class PacmanGame:
             self.joysticks.append(joystick)
 
         self.axis_time = 0
-
         self.walls = set()
 
         for y, row in enumerate(MAZE):
             for x, tile in enumerate(row):
-
                 if tile == "#":
                     self.walls.add((x, y))
 
@@ -219,7 +211,98 @@ class PacmanGame:
             for index in range(4)
         ]
 
+        # Achievement setup happens once,
+        # not during the animation loop.
+        database.initialize_database()
+
+        self.achievement_queue = deque()
+        self.active_achievement = None
+        self.achievement_time = 0
+
+        self.toast_font = pygame.font.SysFont(
+            "arial", 17, bold=True
+        )
+
         self.reset_game()
+
+    # ------------------------------------
+    # ACHIEVEMENTS
+    # ------------------------------------
+
+    def unlock_achievement(self, name):
+
+        if self.player is None:
+            return
+
+        if self.player.get("guest", False):
+            return
+
+        player_id = self.player.get("id")
+
+        if player_id is None:
+            return
+
+        if database.unlock_achievement(player_id, name):
+            self.achievement_queue.append(name)
+            print("Achievement unlocked:", name)
+
+    def update_achievement_notification(self):
+
+        now = pygame.time.get_ticks()
+
+        if self.active_achievement is not None:
+
+            if now - self.achievement_time >= 3000:
+                self.active_achievement = None
+
+        if (
+            self.active_achievement is None
+            and self.achievement_queue
+        ):
+            self.active_achievement = (
+                self.achievement_queue.popleft()
+            )
+            self.achievement_time = now
+
+    def draw_achievement_notification(self):
+
+        if self.active_achievement is None:
+            return
+
+        # Display beside the maze without
+        # covering Pac-Man or the ghosts.
+        rect = pygame.Rect(
+            740, 180, 210, 64
+        )
+
+        pygame.draw.rect(
+            self.screen,
+            (22, 78, 69),
+            rect,
+            border_radius=9
+        )
+
+        pygame.draw.rect(
+            self.screen,
+            GREEN,
+            rect,
+            2,
+            border_radius=9
+        )
+
+        self.draw_text(
+            "ACHIEVEMENT UNLOCKED",
+            self.toast_font,
+            YELLOW,
+            (rect.centerx, rect.y + 19)
+        )
+
+        self.draw_text(
+            self.active_achievement,
+            self.toast_font,
+            WHITE,
+            (rect.centerx, rect.y + 44)
+        )
 
     # ------------------------------------
     # RESET GAME
@@ -238,6 +321,12 @@ class PacmanGame:
 
         self.result = None
         self.score_saved = False
+
+        # Ghosts eaten during this game.
+        self.ghosts_eaten = 0
+
+        self.achievement_queue.clear()
+        self.active_achievement = None
 
         self.load_level()
 
@@ -336,10 +425,7 @@ class PacmanGame:
             direction
             for direction in DIRECTIONS
             if self.is_open(
-                self.next_position(
-                    position,
-                    direction
-                )
+                self.next_position(position, direction)
             )
         ]
 
@@ -361,13 +447,6 @@ class PacmanGame:
         move_time,
         move_delay
     ):
-        """
-        Calculate a smooth visual position
-        between the previous and current tile.
-
-        Game logic and collisions still use
-        the normal grid positions.
-        """
 
         if (
             previous == current
@@ -378,7 +457,6 @@ class PacmanGame:
             return self.cell_center(current)
 
         now = pygame.time.get_ticks()
-
         elapsed = now - move_time
 
         progress = max(
@@ -467,7 +545,6 @@ class PacmanGame:
         if not self.started:
 
             self.started = True
-
             now = pygame.time.get_ticks()
 
             self.last_player_move = now
@@ -624,7 +701,6 @@ class PacmanGame:
             choices = directions
 
         now = pygame.time.get_ticks()
-
         frightened = now < self.power_end
 
         ghost.previous_position = ghost.position
@@ -712,6 +788,22 @@ class PacmanGame:
                 self.score += points
                 ghost.reset()
 
+                # --------------------------------
+                # GHOST ACHIEVEMENTS
+                # --------------------------------
+
+                self.ghosts_eaten += 1
+
+                if self.ghosts_eaten == 1:
+                    self.unlock_achievement(
+                        "Ghost Hunter"
+                    )
+
+                if self.ghosts_eaten == 10:
+                    self.unlock_achievement(
+                        "Ghost Buster"
+                    )
+
             elif now >= self.invincible_until:
 
                 self.lose_life()
@@ -735,6 +827,19 @@ class PacmanGame:
     # ------------------------------------
 
     def next_level(self):
+
+        # Award achievements for the level
+        # that has just been completed.
+        completed_level = self.level
+
+        for target, achievement in (
+            (1, "Pac-Man Champion"),
+            (5, "Pac-Man Master"),
+            (10, "Pac-Man Legend")
+        ):
+
+            if completed_level == target:
+                self.unlock_achievement(achievement)
 
         self.level += 1
 
@@ -773,6 +878,7 @@ class PacmanGame:
                 print("New personal best!")
 
             for achievement in self.result["achievements"]:
+                self.achievement_queue.append(achievement)
                 print(
                     "Achievement unlocked:",
                     achievement
@@ -948,9 +1054,9 @@ class PacmanGame:
             2
         )
 
-    # ------------------------------------
+    # ----------------------------------------
     # DRAW PAC-MAN WITH SMOOTH MOVEMENT
-    # ------------------------------------
+    # ----------------------------------------
 
     def draw_pacman(self, player_delay):
 
@@ -1245,6 +1351,7 @@ class PacmanGame:
         self.draw_ghosts(ghost_delay)
 
         self.draw_status()
+        self.draw_achievement_notification()
 
         self.draw_text(
             "8: UP   2: DOWN   4: LEFT   6: RIGHT",
@@ -1410,6 +1517,7 @@ class PacmanGame:
 
                     self.fruit_visible = False
 
+            self.update_achievement_notification()
             self.draw(player_delay, ghost_delay)
             self.clock.tick(FPS)
 
