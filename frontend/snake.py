@@ -15,6 +15,7 @@ if str(PROJECT_DIR) not in sys.path:
 
 from backend import players
 from backend import scores
+from backend import snake_achievements
 
 
 # ----------------------------------------
@@ -38,7 +39,6 @@ BOARD_Y = 160
 MOVE_DELAY = 125
 POINTS_PER_FOOD = 100
 
-# Arcade interface colors
 BACKGROUND = (15, 23, 42)
 PANEL = (30, 41, 59)
 WHITE = (255, 255, 255)
@@ -47,7 +47,7 @@ CYAN = (103, 232, 249)
 GREEN = (74, 222, 128)
 RED = (248, 113, 113)
 
-# Google Snake-inspired colors
+# Google Snake-inspired appearance
 GRASS_LIGHT = (170, 215, 81)
 GRASS_DARK = (162, 209, 73)
 
@@ -63,7 +63,6 @@ APPLE_LEAF = (59, 150, 67)
 EYE_WHITE = (255, 255, 255)
 EYE_BLACK = (31, 42, 58)
 
-# Keyboard and arcade controls
 UP_KEYS = (
     pygame.K_UP,
     pygame.K_8,
@@ -141,7 +140,6 @@ class SnakeGame:
         )
 
         self.player = players.get_active_player()
-
         self.running = True
 
         self.joysticks = []
@@ -185,6 +183,12 @@ class SnakeGame:
         self.score_saved = False
         self.result = None
 
+        # Achievements earned during this round
+        self.snake_unlocks = []
+
+        # Total full-board victories for this player
+        self.snake_victories = None
+
         self.last_move = pygame.time.get_ticks()
 
         self.create_food()
@@ -196,7 +200,6 @@ class SnakeGame:
     def create_food(self):
 
         available = []
-
         occupied = set(self.snake)
 
         for x in range(COLUMNS):
@@ -208,15 +211,19 @@ class SnakeGame:
                     available.append(position)
 
         if available:
+
             self.food = random.choice(available)
 
         else:
+
+            # Every board square is occupied.
+            # This is a victory, not a crash.
             self.food = None
             self.won = True
             self.end_game()
 
     # ------------------------------------
-    # CHANGE SNAKE DIRECTION
+    # CHANGE DIRECTION
     # ------------------------------------
 
     def change_direction(self, new_direction):
@@ -232,7 +239,7 @@ class SnakeGame:
             new_direction
         ]
 
-        # Cannot reverse directly into the body
+        # Do not allow reversing into the body.
         if (
             current_dx + new_dx == 0
             and current_dy + new_dy == 0
@@ -242,6 +249,7 @@ class SnakeGame:
         self.next_direction = new_direction
 
         if not self.started:
+
             self.started = True
             self.last_move = pygame.time.get_ticks()
 
@@ -277,12 +285,13 @@ class SnakeGame:
             or y < 0
             or y >= ROWS
         ):
+
             self.end_game()
             return
 
         eating = new_head == self.food
 
-        # Tail moves away unless snake is eating
+        # The tail moves unless an apple is eaten.
         if eating:
             body = self.snake
         else:
@@ -290,6 +299,7 @@ class SnakeGame:
 
         # Body collision
         if new_head in body:
+
             self.end_game()
             return
 
@@ -300,13 +310,33 @@ class SnakeGame:
             self.score += POINTS_PER_FOOD
             self.apples_eaten += 1
 
+            # Check achievements immediately.
+            unlocked = (
+                snake_achievements.unlock_for_apples(
+                    self.player,
+                    self.apples_eaten
+                )
+            )
+
+            self.snake_unlocks.extend(unlocked)
+
+            for achievement in unlocked:
+
+                print(
+                    "Achievement unlocked:",
+                    achievement
+                )
+
+            # If no empty squares remain,
+            # create_food recognizes the victory.
             self.create_food()
 
         else:
+
             self.snake.pop()
 
     # ------------------------------------
-    # END GAME AND SAVE SCORE
+    # SAVE SCORE AND VICTORIES
     # ------------------------------------
 
     def end_game(self):
@@ -321,6 +351,28 @@ class SnakeGame:
 
         self.score_saved = True
 
+        # Record completed boards separately
+        # for each registered player.
+        if self.won:
+
+            (
+                self.snake_victories,
+                unlocked
+            ) = snake_achievements.record_victory(
+                self.player
+            )
+
+            self.snake_unlocks.extend(unlocked)
+
+            for achievement in unlocked:
+
+                print(
+                    "Achievement unlocked:",
+                    achievement
+                )
+
+        # Preserve existing score recording
+        # and general arcade achievements.
         self.result = scores.record_game_score(
             "Snake",
             self.score
@@ -333,15 +385,20 @@ class SnakeGame:
             )
 
             if self.result["new_record"]:
+
                 print("New personal best!")
 
-            for achievement in self.result["achievements"]:
+            for achievement in (
+                self.result["achievements"]
+            ):
+
                 print(
                     "Achievement unlocked:",
                     achievement
                 )
 
         else:
+
             print(self.result["message"])
 
     # ------------------------------------
@@ -356,6 +413,7 @@ class SnakeGame:
         self.paused = not self.paused
 
         if not self.paused:
+
             self.last_move = pygame.time.get_ticks()
 
     # ------------------------------------
@@ -409,7 +467,6 @@ class SnakeGame:
             (WIDTH // 2, 94)
         )
 
-        # Score panel
         score_rect = pygame.Rect(
             BOARD_X,
             115,
@@ -439,12 +496,11 @@ class SnakeGame:
         )
 
     # ------------------------------------
-    # GREEN CHECKERBOARD
+    # BOARD
     # ------------------------------------
 
     def draw_board(self):
 
-        # Draw checkerboard tiles
         for row in range(ROWS):
             for column in range(COLUMNS):
 
@@ -466,7 +522,6 @@ class SnakeGame:
                     rect
                 )
 
-        # Draw apple and snake
         self.draw_apple()
         self.draw_snake()
 
@@ -544,9 +599,11 @@ class SnakeGame:
 
     def draw_snake(self):
 
-        # Draw body first, then head
+        # Draw the body first, then the head.
         for index in range(
-            len(self.snake) - 1, -1, -1
+            len(self.snake) - 1,
+            -1,
+            -1
         ):
 
             x, y = self.snake[index]
@@ -565,15 +622,18 @@ class SnakeGame:
 
             is_head = index == 0
 
-            if is_head:
-                color = SNAKE_HEAD
-            else:
-                color = SNAKE_BLUE
+            color = (
+                SNAKE_HEAD
+                if is_head
+                else SNAKE_BLUE
+            )
 
-            # Connect segments for a smooth snake
+            # Join neighboring segments.
             if index < len(self.snake) - 1:
 
-                next_x, next_y = self.snake[index + 1]
+                next_x, next_y = self.snake[
+                    index + 1
+                ]
 
                 next_center_x = (
                     BOARD_X
@@ -598,7 +658,9 @@ class SnakeGame:
                         center_x - 10,
                         top,
                         20,
-                        abs(center_y - next_center_y)
+                        abs(
+                            center_y - next_center_y
+                        )
                     )
 
                 else:
@@ -611,7 +673,9 @@ class SnakeGame:
                     connector = pygame.Rect(
                         left,
                         center_y - 10,
-                        abs(center_x - next_center_x),
+                        abs(
+                            center_x - next_center_x
+                        ),
                         20
                     )
 
@@ -621,7 +685,6 @@ class SnakeGame:
                     connector
                 )
 
-            # Rounded snake segment
             pygame.draw.circle(
                 self.screen,
                 color,
@@ -630,6 +693,7 @@ class SnakeGame:
             )
 
             if is_head:
+
                 self.draw_eyes(
                     center_x,
                     center_y
@@ -644,24 +708,28 @@ class SnakeGame:
         direction = self.direction
 
         if direction == "RIGHT":
+
             eyes = [
                 (center_x + 5, center_y - 5),
                 (center_x + 5, center_y + 5)
             ]
 
         elif direction == "LEFT":
+
             eyes = [
                 (center_x - 5, center_y - 5),
                 (center_x - 5, center_y + 5)
             ]
 
         elif direction == "UP":
+
             eyes = [
                 (center_x - 5, center_y - 5),
                 (center_x + 5, center_y - 5)
             ]
 
         else:
+
             eyes = [
                 (center_x - 5, center_y + 5),
                 (center_x + 5, center_y + 5)
@@ -687,14 +755,20 @@ class SnakeGame:
     # GAME OVER / PAUSE OVERLAY
     # ------------------------------------
 
-    def draw_overlay(self, heading, lines):
+    def draw_overlay(
+        self,
+        heading,
+        lines
+    ):
 
         overlay = pygame.Surface(
             (BOARD_WIDTH, BOARD_HEIGHT),
             pygame.SRCALPHA
         )
 
-        overlay.fill((15, 23, 42, 220))
+        overlay.fill(
+            (15, 23, 42, 220)
+        )
 
         self.screen.blit(
             overlay,
@@ -720,7 +794,8 @@ class SnakeGame:
                 WHITE,
                 (
                     WIDTH // 2,
-                    center_y - 25 + index * 33
+                    center_y - 25
+                    + index * 33
                 )
             )
 
@@ -767,20 +842,31 @@ class SnakeGame:
                 if self.result["success"]:
 
                     if self.result["new_record"]:
+
                         lines.append(
                             "NEW PERSONAL BEST!"
                         )
-                    else:
-                        lines.append("Score saved!")
 
-                    unlocked = self.result["achievements"]
+                    else:
+
+                        lines.append(
+                            "Score saved!"
+                        )
+
+                    # General and Snake achievements
+                    unlocked = (
+                        self.result["achievements"]
+                        + self.snake_unlocks
+                    )
 
                     if unlocked:
+
                         lines.append(
                             f"{len(unlocked)} achievement(s) unlocked!"
                         )
 
                 else:
+
                     lines.append(
                         self.result["message"]
                     )
@@ -838,9 +924,11 @@ class SnakeGame:
     def select_button(self):
 
         if self.game_over:
+
             self.reset_game()
 
         elif self.started:
+
             self.toggle_pause()
 
     # ------------------------------------
@@ -868,6 +956,7 @@ class SnakeGame:
         for event in pygame.event.get():
 
             if event.type == pygame.QUIT:
+
                 self.running = False
 
             elif event.type == pygame.KEYDOWN:
@@ -875,24 +964,31 @@ class SnakeGame:
                 key = event.key
 
                 if key == pygame.K_ESCAPE:
+
                     self.running = False
 
                 elif key in UP_KEYS:
+
                     self.change_direction("UP")
 
                 elif key in DOWN_KEYS:
+
                     self.change_direction("DOWN")
 
                 elif key in LEFT_KEYS:
+
                     self.change_direction("LEFT")
 
                 elif key in RIGHT_KEYS:
+
                     self.change_direction("RIGHT")
 
                 elif key == pygame.K_p:
+
                     self.toggle_pause()
 
                 elif key in SELECT_KEYS:
+
                     self.select_button()
 
             elif event.type == pygame.JOYHATMOTION:
@@ -900,15 +996,19 @@ class SnakeGame:
                 dx, dy = event.value
 
                 if dy > 0:
+
                     self.change_direction("UP")
 
                 elif dy < 0:
+
                     self.change_direction("DOWN")
 
                 elif dx < 0:
+
                     self.change_direction("LEFT")
 
                 elif dx > 0:
+
                     self.change_direction("RIGHT")
 
             elif event.type == pygame.JOYAXISMOTION:
@@ -916,25 +1016,31 @@ class SnakeGame:
                 if event.axis == 0:
 
                     if event.value > 0.8:
+
                         self.joystick_axis("RIGHT")
 
                     elif event.value < -0.8:
+
                         self.joystick_axis("LEFT")
 
                 elif event.axis == 1:
 
                     if event.value > 0.8:
+
                         self.joystick_axis("DOWN")
 
                     elif event.value < -0.8:
+
                         self.joystick_axis("UP")
 
             elif event.type == pygame.JOYBUTTONDOWN:
 
                 if event.button == 0:
+
                     self.select_button()
 
                 elif event.button == 1:
+
                     self.running = False
 
     # ------------------------------------
