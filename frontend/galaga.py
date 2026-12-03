@@ -4,6 +4,7 @@ import random
 import math
 import sys
 from pathlib import Path
+from collections import deque
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 
@@ -12,6 +13,7 @@ if str(PROJECT_DIR) not in sys.path:
 
 from backend import players
 from backend import scores
+from backend import database
 
 
 # ----------------------------------------
@@ -155,9 +157,74 @@ class GalagaGame:
                 random.choice([1, 1, 1, 2])
             ])
 
+        # Achievement notifications and persistence.
+        database.initialize_database()
+        self.achievement_queue = deque()
+        self.active_achievement = None
+        self.achievement_time = 0
+        self.achievement_font = pygame.font.SysFont(
+            "arial", 19, bold=True
+        )
+
         self.reset_game()
 
         self.state = "MENU"
+
+    # ----------------------------------------
+    # ACHIEVEMENTS
+    # ----------------------------------------
+
+    def unlock_achievement(self, name):
+
+        if self.player is None or self.player.get("guest", False):
+            return
+
+        player_id = self.player.get("id")
+        if player_id is None:
+            return
+
+        if database.unlock_achievement(player_id, name):
+            self.achievement_queue.append(name)
+            print("Achievement unlocked:", name)
+
+    def update_achievement_notification(self):
+
+        now = pygame.time.get_ticks()
+
+        if self.active_achievement is not None:
+            if now - self.achievement_time >= 3000:
+                self.active_achievement = None
+
+        if self.active_achievement is None and self.achievement_queue:
+            self.active_achievement = self.achievement_queue.popleft()
+            self.achievement_time = now
+
+    def draw_achievement_notification(self):
+
+        if self.active_achievement is None:
+            return
+
+        # Outside the court; gameplay stays fully visible.
+        rect = pygame.Rect(250, 612, 460, 72)
+
+        pygame.draw.rect(
+            self.screen, (22, 78, 69), rect, border_radius=10
+        )
+        pygame.draw.rect(
+            self.screen, GREEN, rect, 2, border_radius=10
+        )
+        self.draw_text(
+            "ACHIEVEMENT UNLOCKED!",
+            self.achievement_font,
+            YELLOW,
+            (WIDTH // 2, 634)
+        )
+        self.draw_text(
+            self.active_achievement,
+            self.font,
+            WHITE,
+            (WIDTH // 2, 662)
+        )
 
     # ----------------------------------------
     # TEXT
@@ -192,6 +259,9 @@ class GalagaGame:
         self.score = 0
         self.lives = 3
         self.stage = 1
+        self.enemies_destroyed = 0
+        self.achievement_queue.clear()
+        self.active_achievement = None
 
         self.player_x = float(COURT.centerx)
         self.player_y = float(COURT.bottom - 40)
@@ -601,6 +671,13 @@ class GalagaGame:
                 self.enemies.remove(hit)
                 self.bullets.remove(bullet)
 
+                # Count only enemies destroyed by player shots.
+                self.enemies_destroyed += 1
+                if self.enemies_destroyed == 1:
+                    self.unlock_achievement("First Blood")
+                if self.enemies_destroyed == 100:
+                    self.unlock_achievement("Alien Hunter")
+
     # ----------------------------------------
     # ENEMY BULLETS
     # ----------------------------------------
@@ -729,6 +806,7 @@ class GalagaGame:
                 self.result["achievements"]
             ):
 
+                self.achievement_queue.append(achievement)
                 print(
                     "Achievement unlocked:",
                     achievement
@@ -807,6 +885,15 @@ class GalagaGame:
             return
 
         if not self.enemies:
+
+            # Stage is completed before the next one begins.
+            for target, name in (
+                (5, "Galaga Champion"),
+                (10, "Galaga Master"),
+                (20, "Galaga Legend")
+            ):
+                if self.stage == target:
+                    self.unlock_achievement(name)
 
             self.score += 300 * self.stage
             self.stage += 1
@@ -1248,6 +1335,8 @@ class GalagaGame:
         else:
             self.draw_game()
 
+        self.draw_achievement_notification()
+
         pygame.display.flip()
 
     # ----------------------------------------
@@ -1486,6 +1575,7 @@ class GalagaGame:
 
             self.handle_events()
             self.update(dt)
+            self.update_achievement_notification()
             self.draw()
 
         pygame.quit()
