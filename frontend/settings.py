@@ -1,4 +1,3 @@
-
 import json
 import sys
 from pathlib import Path
@@ -142,9 +141,13 @@ class SettingsScreen:
         self.clock = pygame.time.Clock()
         self.settings = load_settings()
 
-        self.screen = pygame.display.set_mode(
-            (WIDTH, HEIGHT)
+        display_info = pygame.display.Info()
+        self.pi_display = (
+            display_info.current_w == 1024
+            and display_info.current_h == 600
         )
+
+        self.screen = self.create_display()
 
         pygame.display.set_caption(
             "IUP Arcade - Settings"
@@ -191,6 +194,18 @@ class SettingsScreen:
     # DISPLAY MODE
     # ------------------------------------
 
+    def create_display(self):
+        # The Pi needs scaled fullscreen so the complete
+        # 960 x 700 interface fits on its 1024 x 600 panel.
+        if self.pi_display:
+            return pygame.display.set_mode(
+                (WIDTH, HEIGHT),
+                pygame.SCALED | pygame.FULLSCREEN
+            )
+
+        flags = pygame.FULLSCREEN if self.settings["fullscreen"] else 0
+        return pygame.display.set_mode((WIDTH, HEIGHT), flags)
+
     def apply_fullscreen(self):
         """
         Apply fullscreen in this window.
@@ -200,15 +215,7 @@ class SettingsScreen:
         """
 
         try:
-            flags = (
-                pygame.FULLSCREEN
-                if self.settings["fullscreen"]
-                else 0
-            )
-
-            self.screen = pygame.display.set_mode(
-                (WIDTH, HEIGHT), flags
-            )
+            self.screen = self.create_display()
 
             return True
 
@@ -217,9 +224,13 @@ class SettingsScreen:
 
             self.settings["fullscreen"] = False
 
-            self.screen = pygame.display.set_mode(
-                (WIDTH, HEIGHT)
-            )
+            if self.pi_display:
+                self.screen = pygame.display.set_mode(
+                    (WIDTH, HEIGHT),
+                    pygame.SCALED | pygame.FULLSCREEN
+                )
+            else:
+                self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
 
             self.status = "Fullscreen not supported."
             self.status_color = RED
