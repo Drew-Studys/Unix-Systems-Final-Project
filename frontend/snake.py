@@ -1,4 +1,3 @@
-
 import pygame
 import random
 import sys
@@ -17,6 +16,7 @@ if str(PROJECT_DIR) not in sys.path:
 from backend import players
 from backend import scores
 from backend import snake_achievements
+from backend.audio import ArcadeAudio
 
 
 # ----------------------------------------
@@ -153,6 +153,10 @@ class SnakeGame:
         self.player = players.get_active_player()
         self.running = True
 
+        # Audio: loop Snake background while this game is open.
+        self.audio = ArcadeAudio()
+        self.audio.play_background("snake")
+
         self.joysticks = []
 
         for index in range(
@@ -231,6 +235,9 @@ class SnakeGame:
             return
 
         self.achievement_queue.append(name)
+
+        # Audio: play achievement-unlocked sound.
+        self.audio.play_effect("achievement")
 
         print(
             "Achievement unlocked:",
@@ -449,6 +456,9 @@ class SnakeGame:
 
             self.score += POINTS_PER_FOOD
             self.apples_eaten += 1
+
+            # Audio: play when an apple is eaten.
+            self.audio.play_effect("snake_eat")
 
             # Unlock game-specific achievements.
             unlocked = (
@@ -1325,6 +1335,8 @@ class SnakeGame:
 
             self.clock.tick(FPS)
 
+        # Audio: stop Snake's sounds before returning.
+        self.audio.stop_all()
         pygame.quit()
 
 
@@ -1338,4 +1350,3 @@ if __name__ == "__main__":
     game.run()
 
     sys.exit(0)
-
