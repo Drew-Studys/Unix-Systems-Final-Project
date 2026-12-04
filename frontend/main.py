@@ -1,4 +1,3 @@
-
 import pygame
 import subprocess
 import sys
@@ -24,6 +23,7 @@ WHITE = (255, 255, 255)
 GRAY = (148, 163, 184)
 CYAN = (103, 232, 249)
 GREEN = (74, 222, 128)
+RED = (251, 113, 133)
 MAGENTA = (255, 72, 218)
 DARK = (7, 9, 27)
 GOLD = (255, 208, 65)
@@ -384,26 +384,57 @@ class ArcadeMenu:
     # NEON BACKGROUND AND DECORATION
     # ------------------------------------
 
-    def neon_box(self, rect, color, fill=DARK, radius=12, selected=False):
+    def neon_box(
+        self,
+        rect,
+        color,
+        fill=DARK,
+        radius=12,
+        selected=False
+    ):
 
         # Pygame primitives: no extra packages or images.
         if selected:
-            for inflate, alpha in ((20, 18), (12, 28), (6, 48)):
+            for inflate, alpha in (
+                (20, 18),
+                (12, 28),
+                (6, 48)
+            ):
+
                 glow = pygame.Surface(
-                    (rect.width + inflate, rect.height + inflate),
+                    (
+                        rect.width + inflate,
+                        rect.height + inflate
+                    ),
                     pygame.SRCALPHA
                 )
+
                 pygame.draw.rect(
-                    glow, (*color, alpha), glow.get_rect(),
+                    glow,
+                    (*color, alpha),
+                    glow.get_rect(),
                     border_radius=radius + 4
                 )
+
                 self.screen.blit(
-                    glow, (rect.x - inflate // 2, rect.y - inflate // 2)
+                    glow,
+                    (
+                        rect.x - inflate // 2,
+                        rect.y - inflate // 2
+                    )
                 )
 
-        pygame.draw.rect(self.screen, fill, rect, border_radius=radius)
         pygame.draw.rect(
-            self.screen, color, rect,
+            self.screen,
+            fill,
+            rect,
+            border_radius=radius
+        )
+
+        pygame.draw.rect(
+            self.screen,
+            color,
+            rect,
             width=3 if selected else 2,
             border_radius=radius
         )
@@ -414,60 +445,148 @@ class ArcadeMenu:
 
         # Subtle horizontal scanlines.
         for y in range(0, HEIGHT, 5):
+
             pygame.draw.line(
-                self.screen, (12, 17, 39), (0, y), (WIDTH, y)
+                self.screen,
+                (12, 17, 39),
+                (0, y),
+                (WIDTH, y)
             )
 
         # Perspective floor grid, like an arcade cabinet backdrop.
         horizon = 535
+
         for x in range(-550, 1600, 105):
+
             pygame.draw.line(
-                self.screen, (42, 21, 82),
-                (WIDTH // 2, horizon), (x, HEIGHT), 1
+                self.screen,
+                (42, 21, 82),
+                (WIDTH // 2, horizon),
+                (x, HEIGHT),
+                1
             )
-        for y in (550, 574, 607, 652, 699):
+
+        for y in (
+            550,
+            574,
+            607,
+            652,
+            699
+        ):
+
             pygame.draw.line(
-                self.screen, (45, 23, 86), (0, y), (WIDTH, y), 1
+                self.screen,
+                (45, 23, 86),
+                (0, y),
+                (WIDTH, y),
+                1
             )
 
         # The outer frame is decorative and never interactive.
         pygame.draw.rect(
-            self.screen, CYAN, (13, 13, 934, 674),
-            width=3, border_radius=24
+            self.screen,
+            CYAN,
+            (13, 13, 934, 674),
+            width=3,
+            border_radius=24
         )
-        pygame.draw.line(self.screen, MAGENTA, (480, 14), (926, 14), 3)
-        pygame.draw.line(self.screen, MAGENTA, (945, 350), (945, 665), 3)
+
+        pygame.draw.line(
+            self.screen,
+            MAGENTA,
+            (480, 14),
+            (926, 14),
+            3
+        )
+
+        pygame.draw.line(
+            self.screen,
+            MAGENTA,
+            (945, 350),
+            (945, 665),
+            3
+        )
 
     def draw_cabinet(self, x, y, accent):
 
         # Simple pixel-style arcade cabinet silhouette.
         pygame.draw.polygon(
-            self.screen, (24, 29, 65),
-            [(x + 8, y), (x + 90, y), (x + 99, y + 32),
-             (x + 88, y + 155), (x + 17, y + 155), (x, y + 33)]
+            self.screen,
+            (24, 29, 65),
+            [
+                (x + 8, y),
+                (x + 90, y),
+                (x + 99, y + 32),
+                (x + 88, y + 155),
+                (x + 17, y + 155),
+                (x, y + 33)
+            ]
         )
+
         pygame.draw.polygon(
-            self.screen, accent,
-            [(x + 8, y), (x + 90, y), (x + 99, y + 32),
-             (x + 88, y + 155), (x + 17, y + 155), (x, y + 33)],
+            self.screen,
+            accent,
+            [
+                (x + 8, y),
+                (x + 90, y),
+                (x + 99, y + 32),
+                (x + 88, y + 155),
+                (x + 17, y + 155),
+                (x, y + 33)
+            ],
             2
         )
+
         pygame.draw.rect(
-            self.screen, (8, 11, 31),
-            (x + 16, y + 34, 68, 66), border_radius=4
+            self.screen,
+            (8, 11, 31),
+            (x + 16, y + 34, 68, 66),
+            border_radius=4
         )
+
         pygame.draw.rect(
-            self.screen, CYAN,
-            (x + 16, y + 34, 68, 66), width=2, border_radius=4
+            self.screen,
+            CYAN,
+            (x + 16, y + 34, 68, 66),
+            width=2,
+            border_radius=4
         )
-        pygame.draw.circle(self.screen, MAGENTA, (x + 48, y + 65), 11)
-        pygame.draw.circle(self.screen, CYAN, (x + 65, y + 62), 5)
+
+        pygame.draw.circle(
+            self.screen,
+            MAGENTA,
+            (x + 48, y + 65),
+            11
+        )
+
+        pygame.draw.circle(
+            self.screen,
+            CYAN,
+            (x + 65, y + 62),
+            5
+        )
+
         pygame.draw.line(
-            self.screen, accent,
-            (x + 22, y + 115), (x + 78, y + 115), 2
+            self.screen,
+            accent,
+            (x + 22, y + 115),
+            (x + 78, y + 115),
+            2
         )
-        pygame.draw.circle(self.screen, GOLD, (x + 37, y + 125), 5)
-        pygame.draw.circle(self.screen, MAGENTA, (x + 60, y + 125), 5)
+
+        pygame.draw.circle(
+            self.screen,
+            GOLD,
+            (x + 37, y + 125),
+            5
+        )
+
+        pygame.draw.circle(
+            self.screen,
+            MAGENTA,
+            (x + 60, y + 125),
+            5
+        )
 
     # ------------------------------------
     # GAME CARD PIXEL ART
@@ -476,8 +595,14 @@ class ArcadeMenu:
     def pixel(self, x, y, color, size=14):
 
         pygame.draw.rect(
-            self.screen, color,
-            (int(x), int(y), size - 1, size - 1),
+            self.screen,
+            color,
+            (
+                int(x),
+                int(y),
+                size - 1,
+                size - 1
+            ),
             border_radius=2
         )
 
@@ -487,103 +612,261 @@ class ArcadeMenu:
         cy = rect.y + 67
 
         if game == "SNAKE":
-            body = [(-4, 1), (-3, 1), (-2, 1), (-1, 1),
-                    (-1, 0), (0, 0), (1, 0), (2, 0), (2, -1)]
+
+            body = [
+                (-4, 1),
+                (-3, 1),
+                (-2, 1),
+                (-1, 1),
+                (-1, 0),
+                (0, 0),
+                (1, 0),
+                (2, 0),
+                (2, -1)
+            ]
+
             for bx, by in body:
-                self.pixel(cx + bx * 17, cy + by * 17, GREEN, 17)
-            self.pixel(cx + 2 * 17, cy - 17, (166, 255, 89), 17)
-            pygame.draw.circle(
-                self.screen, DARK, (cx + 43, cy - 10), 3
+
+                self.pixel(
+                    cx + bx * 17,
+                    cy + by * 17,
+                    GREEN,
+                    17
+                )
+
+            self.pixel(
+                cx + 2 * 17,
+                cy - 17,
+                (166, 255, 89),
+                17
             )
+
             pygame.draw.circle(
-                self.screen, RED, (cx + 64, cy + 13), 12
+                self.screen,
+                DARK,
+                (cx + 43, cy - 10),
+                3
             )
+
+            pygame.draw.circle(
+                self.screen,
+                RED,
+                (cx + 64, cy + 13),
+                12
+            )
+
             pygame.draw.line(
-                self.screen, GREEN,
-                (cx + 63, cy + 2), (cx + 67, cy - 4), 3
+                self.screen,
+                GREEN,
+                (cx + 63, cy + 2),
+                (cx + 67, cy - 4),
+                3
             )
 
         elif game == "PAC-MAN":
+
             pygame.draw.circle(
-                self.screen, GOLD, (cx - 38, cy), 39
+                self.screen,
+                GOLD,
+                (cx - 38, cy),
+                39
             )
+
             pygame.draw.polygon(
-                self.screen, DARK,
-                [(cx - 38, cy), (cx + 6, cy - 28),
-                 (cx + 6, cy + 28)]
+                self.screen,
+                DARK,
+                [
+                    (cx - 38, cy),
+                    (cx + 6, cy - 28),
+                    (cx + 6, cy + 28)
+                ]
             )
+
             for dx in (17, 40):
+
                 pygame.draw.circle(
-                    self.screen, WHITE, (cx + dx, cy), 4
+                    self.screen,
+                    WHITE,
+                    (cx + dx, cy),
+                    4
                 )
+
             pygame.draw.circle(
-                self.screen, RED, (cx + 75, cy + 5), 19
+                self.screen,
+                RED,
+                (cx + 75, cy + 5),
+                19
             )
+
             pygame.draw.rect(
-                self.screen, RED,
+                self.screen,
+                RED,
                 (cx + 56, cy + 5, 38, 18)
             )
+
             for dx in (67, 82):
+
                 pygame.draw.circle(
-                    self.screen, WHITE, (cx + dx, cy), 5
+                    self.screen,
+                    WHITE,
+                    (cx + dx, cy),
+                    5
                 )
+
                 pygame.draw.circle(
-                    self.screen, BLUE, (cx + dx + 1, cy), 2
+                    self.screen,
+                    BLUE,
+                    (cx + dx + 1, cy),
+                    2
                 )
 
         elif game == "PONG":
+
             pygame.draw.line(
-                self.screen, (73, 92, 132),
-                (cx, cy - 55), (cx, cy + 55), 2
+                self.screen,
+                (73, 92, 132),
+                (cx, cy - 55),
+                (cx, cy + 55),
+                2
             )
+
             pygame.draw.rect(
-                self.screen, CYAN, (cx - 86, cy - 33, 11, 58)
+                self.screen,
+                CYAN,
+                (cx - 86, cy - 33, 11, 58)
             )
+
             pygame.draw.rect(
-                self.screen, MAGENTA, (cx + 75, cy - 17, 11, 58)
+                self.screen,
+                MAGENTA,
+                (cx + 75, cy - 17, 11, 58)
             )
-            pygame.draw.circle(self.screen, WHITE, (cx + 15, cy + 2), 9)
+
+            pygame.draw.circle(
+                self.screen,
+                WHITE,
+                (cx + 15, cy + 2),
+                9
+            )
 
         elif game == "GALAGA":
-            for row, color in enumerate((GREEN, CYAN, MAGENTA)):
+
+            for row, color in enumerate(
+                (GREEN, CYAN, MAGENTA)
+            ):
+
                 for column in range(5):
+
                     px = cx - 60 + column * 30
                     py = cy - 55 + row * 27
-                    self.pixel(px, py, color, 13)
-                    self.pixel(px + 4, py - 7, color, 6)
-            ship = [(cx, cy + 28), (cx - 27, cy + 66),
-                    (cx, cy + 55), (cx + 27, cy + 66)]
-            pygame.draw.polygon(self.screen, WHITE, ship)
-            pygame.draw.polygon(self.screen, CYAN, ship, 3)
+
+                    self.pixel(
+                        px,
+                        py,
+                        color,
+                        13
+                    )
+
+                    self.pixel(
+                        px + 4,
+                        py - 7,
+                        color,
+                        6
+                    )
+
+            ship = [
+                (cx, cy + 28),
+                (cx - 27, cy + 66),
+                (cx, cy + 55),
+                (cx + 27, cy + 66)
+            ]
+
+            pygame.draw.polygon(
+                self.screen,
+                WHITE,
+                ship
+            )
+
+            pygame.draw.polygon(
+                self.screen,
+                CYAN,
+                ship,
+                3
+            )
+
             pygame.draw.line(
-                self.screen, GOLD, (cx, cy + 12), (cx, cy - 4), 3
+                self.screen,
+                GOLD,
+                (cx, cy + 12),
+                (cx, cy - 4),
+                3
             )
 
         elif game == "TETRIS":
+
             blocks = [
-                (-4, 2, MAGENTA), (-4, 1, MAGENTA), (-3, 2, MAGENTA),
-                (-2, 2, CYAN), (-1, 2, CYAN), (-1, 1, CYAN),
-                (0, 2, GOLD), (1, 2, GOLD), (1, 1, GOLD),
-                (2, 2, GREEN), (3, 2, GREEN), (3, 1, GREEN),
-                (0, -1, CYAN), (0, -2, CYAN), (0, -3, CYAN),
+                (-4, 2, MAGENTA),
+                (-4, 1, MAGENTA),
+                (-3, 2, MAGENTA),
+                (-2, 2, CYAN),
+                (-1, 2, CYAN),
+                (-1, 1, CYAN),
+                (0, 2, GOLD),
+                (1, 2, GOLD),
+                (1, 1, GOLD),
+                (2, 2, GREEN),
+                (3, 2, GREEN),
+                (3, 1, GREEN),
+                (0, -1, CYAN),
+                (0, -2, CYAN),
+                (0, -3, CYAN),
                 (1, -2, CYAN)
             ]
+
             for bx, by, color in blocks:
-                self.pixel(cx + bx * 17, cy + by * 17, color, 17)
+
+                self.pixel(
+                    cx + bx * 17,
+                    cy + by * 17,
+                    color,
+                    17
+                )
 
         elif game == "2048":
+
             for dx, dy, label, color in (
                 (-48, -39, "2", (237, 224, 200)),
                 (8, -39, "4", (242, 177, 121)),
                 (-48, 17, "8", (246, 124, 95)),
                 (8, 17, "2048", GOLD)
             ):
-                square = pygame.Rect(cx + dx, cy + dy, 52, 52)
-                pygame.draw.rect(
-                    self.screen, color, square, border_radius=6
+
+                square = pygame.Rect(
+                    cx + dx,
+                    cy + dy,
+                    52,
+                    52
                 )
-                font = self.small_font if label == "2048" else self.font
-                self.draw_text(label, font, DARK, square.center)
+
+                pygame.draw.rect(
+                    self.screen,
+                    color,
+                    square,
+                    border_radius=6
+                )
+
+                font = (
+                    self.small_font
+                    if label == "2048"
+                    else self.font
+                )
+
+                self.draw_text(
+                    label,
+                    font,
+                    DARK,
+                    square.center
+                )
 
     # ------------------------------------
     # DRAW OPTIONS
@@ -596,39 +879,87 @@ class ArcadeMenu:
         rects = self.get_option_rects()
 
         for index, option in enumerate(options):
+
             rect = rects[index]
             active = index == selected
 
             if self.in_games_menu and index < 6:
-                color = CYAN if index % 2 == 0 else MAGENTA
-                self.neon_box(rect, color, selected=active)
-                self.draw_game_art(option, rect)
-                pygame.draw.line(
-                    self.screen, color,
-                    (rect.left + 10, rect.bottom - 47),
-                    (rect.right - 10, rect.bottom - 47), 1
+
+                color = (
+                    CYAN
+                    if index % 2 == 0
+                    else MAGENTA
                 )
+
+                self.neon_box(
+                    rect,
+                    color,
+                    selected=active
+                )
+
+                self.draw_game_art(
+                    option,
+                    rect
+                )
+
+                pygame.draw.line(
+                    self.screen,
+                    color,
+                    (rect.left + 10, rect.bottom - 47),
+                    (rect.right - 10, rect.bottom - 47),
+                    1
+                )
+
                 self.draw_text(
-                    option, self.option_font, WHITE,
+                    option,
+                    self.option_font,
+                    WHITE,
                     (rect.centerx, rect.bottom - 24)
                 )
 
             elif self.in_games_menu:
-                self.neon_box(rect, CYAN, selected=active)
+
+                self.neon_box(
+                    rect,
+                    CYAN,
+                    selected=active
+                )
+
                 self.draw_text(
-                    option, self.small_font, WHITE, rect.center
+                    option,
+                    self.small_font,
+                    WHITE,
+                    rect.center
                 )
 
             else:
-                color = CYAN if active else MAGENTA
-                self.neon_box(rect, color, selected=active)
+
+                color = (
+                    CYAN
+                    if active
+                    else MAGENTA
+                )
+
+                self.neon_box(
+                    rect,
+                    color,
+                    selected=active
+                )
+
                 if active:
+
                     self.draw_text(
-                        ">", self.heading_font, CYAN,
+                        ">",
+                        self.heading_font,
+                        CYAN,
                         (rect.left - 24, rect.centery)
                     )
+
                 self.draw_text(
-                    option, self.option_font, WHITE, rect.center
+                    option,
+                    self.option_font,
+                    WHITE,
+                    rect.center
                 )
 
     # ------------------------------------
@@ -640,34 +971,60 @@ class ArcadeMenu:
         self.draw_background()
 
         if self.in_games_menu:
+
             title = "SELECT A GAME"
             title_color = CYAN
+
         else:
+
             title = "IUP ARCADE"
             title_color = MAGENTA
-            self.draw_cabinet(55, 280, CYAN)
-            self.draw_cabinet(805, 280, MAGENTA)
+
+            self.draw_cabinet(
+                55,
+                280,
+                CYAN
+            )
+
+            self.draw_cabinet(
+                805,
+                280,
+                MAGENTA
+            )
 
         self.draw_text(
-            title, self.title_font, title_color,
+            title,
+            self.title_font,
+            title_color,
             (WIDTH // 2, 74)
         )
 
         if self.player is None:
+
             username = "NO PLAYER"
+
         else:
+
             username = self.player.get(
-                "username", "UNKNOWN"
+                "username",
+                "UNKNOWN"
             )
 
         self.draw_text(
-            f"PLAYER: {username}", self.small_font, GREEN,
+            f"PLAYER: {username}",
+            self.small_font,
+            GREEN,
             (WIDTH // 2, 129)
         )
 
         self.draw_text(
-            "GAME SELECTION" if self.in_games_menu else "MAIN MENU",
-            self.small_font, WHITE,
+            (
+                "GAME SELECTION"
+                if self.in_games_menu
+                else "MAIN MENU"
+            ),
+            self.small_font,
+            WHITE,
             (WIDTH // 2, 162)
         )
 
@@ -675,11 +1032,16 @@ class ArcadeMenu:
 
         self.draw_text(
             "8 / 2: MOVE     5: SELECT     ESC: BACK",
-            self.small_font, WHITE, (WIDTH // 2, 653)
+            self.small_font,
+            WHITE,
+            (WIDTH // 2, 653)
         )
+
         self.draw_text(
             "ARROW KEYS AND MOUSE ALSO WORK",
-            self.small_font, GRAY, (WIDTH // 2, 677)
+            self.small_font,
+            GRAY,
+            (WIDTH // 2, 677)
         )
 
         pygame.display.flip()
