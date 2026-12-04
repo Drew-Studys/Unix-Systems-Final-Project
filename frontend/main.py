@@ -112,6 +112,11 @@ class ArcadeMenu:
             "arial", 19
         )
 
+        # Font used for the 2048 game-selection artwork.
+        self.font = pygame.font.SysFont(
+            "arial", 26, bold=True
+        )
+
         self.running = True
         self.in_games_menu = False
 
