@@ -77,6 +77,29 @@ SELECT_KEYS = (
 
 
 # ----------------------------------------
+# DISPLAY SETUP
+# ----------------------------------------
+
+def create_arcade_display():
+
+    # Preserve the existing 960 x 700 layout coordinates.
+    # Scale the entire display on the Pi's 1024 x 600 screen.
+    display_info = pygame.display.Info()
+
+    if (
+        display_info.current_w == 1024
+        and display_info.current_h == 600
+    ):
+        return pygame.display.set_mode(
+            (WIDTH, HEIGHT),
+            pygame.SCALED | pygame.FULLSCREEN
+        )
+
+    # Keep the original windowed mode on development computers.
+    return pygame.display.set_mode((WIDTH, HEIGHT))
+
+
+# ----------------------------------------
 # ARCADE MENU
 # ----------------------------------------
 
@@ -87,9 +110,7 @@ class ArcadeMenu:
         pygame.init()
         pygame.joystick.init()
 
-        self.screen = pygame.display.set_mode(
-            (WIDTH, HEIGHT)
-        )
+        self.screen = create_arcade_display()
 
         pygame.display.set_caption(
             "IUP Arcade - Main Menu"
@@ -248,9 +269,7 @@ class ArcadeMenu:
 
             pygame.display.init()
 
-            self.screen = pygame.display.set_mode(
-                (WIDTH, HEIGHT)
-            )
+            self.screen = create_arcade_display()
 
             pygame.display.set_caption(
                 "IUP Arcade - Main Menu"
