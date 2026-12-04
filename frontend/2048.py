@@ -2,7 +2,6 @@ import pygame
 import random
 import sys
 from pathlib import Path
-from collections import deque
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 
@@ -11,7 +10,7 @@ if str(PROJECT_DIR) not in sys.path:
 
 from backend import players
 from backend import scores
-from backend import database
+from backend.audio import ArcadeAudio
 
 
 # ----------------------------------------
@@ -99,6 +98,26 @@ SELECT_KEYS = (
 
 
 # ----------------------------------------
+# DISPLAY SETUP
+# ----------------------------------------
+
+def create_arcade_display():
+
+    display_info = pygame.display.Info()
+
+    if (
+        display_info.current_w == 1024
+        and display_info.current_h == 600
+    ):
+        return pygame.display.set_mode(
+            (WIDTH, HEIGHT),
+            pygame.SCALED | pygame.FULLSCREEN
+        )
+
+    return pygame.display.set_mode((WIDTH, HEIGHT))
+
+
+# ----------------------------------------
 # 2048 GAME
 # ----------------------------------------
 
@@ -109,9 +128,7 @@ class Game2048:
         pygame.init()
         pygame.joystick.init()
 
-        self.screen = pygame.display.set_mode(
-            (WIDTH, HEIGHT)
-        )
+        self.screen = create_arcade_display()
 
         pygame.display.set_caption(
             "IUP Arcade - 2048"
@@ -141,16 +158,10 @@ class Game2048:
 
         self.player = players.get_active_player()
 
-        # Achievement notification setup.
-        database.initialize_database()
-        self.achievement_queue = deque()
-        self.active_achievement = None
-        self.achievement_time = 0
-        self.achievement_font = pygame.font.SysFont(
-            "arial", 17, bold=True
-        )
-
         self.running = True
+
+        self.audio = ArcadeAudio()
+        self.audio.play_background("2048")
 
         self.menu_options = [
             "START GAME",
@@ -177,58 +188,6 @@ class Game2048:
         self.state = "MENU"
 
     # ----------------------------------------
-    # ACHIEVEMENTS
-    # ----------------------------------------
-
-    def unlock_achievement(self, name):
-
-        if self.player is None or self.player.get("guest", False):
-            return
-
-        player_id = self.player.get("id")
-        if player_id is None:
-            return
-
-        if database.unlock_achievement(player_id, name):
-            self.achievement_queue.append(name)
-            print("Achievement unlocked:", name)
-
-    def update_achievement_notification(self):
-
-        now = pygame.time.get_ticks()
-
-        if self.active_achievement is not None:
-            if now - self.achievement_time >= 3000:
-                self.active_achievement = None
-
-        if self.active_achievement is None and self.achievement_queue:
-            self.active_achievement = self.achievement_queue.popleft()
-            self.achievement_time = now
-
-    def draw_achievement_notification(self):
-
-        if self.active_achievement is None:
-            return
-
-        rect = pygame.Rect(715, 260, 238, 70)
-        pygame.draw.rect(
-            self.screen, (22, 78, 69), rect, border_radius=10
-        )
-        pygame.draw.rect(
-            self.screen, GREEN, rect, 2, border_radius=10
-        )
-        self.draw_text(
-            "ACHIEVEMENT UNLOCKED!",
-            self.achievement_font, YELLOW,
-            (rect.centerx, rect.y + 20)
-        )
-        self.draw_text(
-            self.active_achievement,
-            self.achievement_font, WHITE,
-            (rect.centerx, rect.y + 47)
-        )
-
-    # ----------------------------------------
     # RESET GAME
     # ----------------------------------------
 
@@ -247,9 +206,6 @@ class Game2048:
 
         self.score_saved = False
         self.result = None
-
-        self.achievement_queue.clear()
-        self.active_achievement = None
 
         self.add_random_tile()
         self.add_random_tile()
@@ -438,19 +394,8 @@ class Game2048:
         self.score += points_earned
         self.moves += 1
 
-        # Check achievements after a successful move.
         if points_earned > 0:
-            self.unlock_achievement("First Merge")
-
-        highest_tile = max(max(row) for row in self.board)
-        for threshold, name in (
-            (128, "Getting Bigger"),
-            (512, "2048 Champion"),
-            (1024, "2048 Master"),
-            (2048, "2048 Legend")
-        ):
-            if highest_tile >= threshold:
-                self.unlock_achievement(name)
+            self.audio.play_effect("2048_merge")
 
         self.add_random_tile()
 
@@ -558,7 +503,7 @@ class Game2048:
                 self.result["achievements"]
             ):
 
-                self.achievement_queue.append(achievement)
+                self.audio.play_effect("achievement")
                 print(
                     "Achievement unlocked:",
                     achievement
@@ -1012,7 +957,6 @@ class Game2048:
 
             self.draw_game()
 
-        self.draw_achievement_notification()
         pygame.display.flip()
 
     # ----------------------------------------
@@ -1327,9 +1271,9 @@ class Game2048:
             self.clock.tick(FPS)
 
             self.handle_events()
-            self.update_achievement_notification()
             self.draw()
 
+        self.audio.stop_all()
         pygame.quit()
 
 
