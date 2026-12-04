@@ -1,4 +1,3 @@
-
 import pygame
 import sqlite3
 import json
@@ -49,6 +48,26 @@ SELECT_KEYS = (
 )
 
 VISIBLE_GAMES = 4
+
+
+# ----------------------------------------
+# DISPLAY SETUP
+# ----------------------------------------
+
+def create_arcade_display():
+
+    display_info = pygame.display.Info()
+
+    if (
+        display_info.current_w == 1024
+        and display_info.current_h == 600
+    ):
+        return pygame.display.set_mode(
+            (WIDTH, HEIGHT),
+            pygame.SCALED | pygame.FULLSCREEN
+        )
+
+    return pygame.display.set_mode((WIDTH, HEIGHT))
 
 
 # ----------------------------------------
@@ -235,9 +254,7 @@ class ProfileScreen:
         pygame.init()
         pygame.joystick.init()
 
-        self.screen = pygame.display.set_mode(
-            (WIDTH, HEIGHT)
-        )
+        self.screen = create_arcade_display()
 
         pygame.display.set_caption(
             "IUP Arcade - Player Profile"
