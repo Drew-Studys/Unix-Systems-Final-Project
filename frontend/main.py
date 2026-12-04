@@ -10,6 +10,7 @@ if str(PROJECT_DIR) not in sys.path:
     sys.path.insert(0, str(PROJECT_DIR))
 
 from backend import players
+from backend.audio import ArcadeAudio
 
 
 # ----------------------------------------
@@ -139,6 +140,9 @@ class ArcadeMenu:
 
         self.player = players.get_active_player()
 
+        self.audio = ArcadeAudio()
+        self.audio.play_background("arcade")
+
     # ------------------------------------
     # TEXT
     # ------------------------------------
@@ -229,6 +233,7 @@ class ArcadeMenu:
         if arguments:
             command.extend(arguments)
 
+        self.audio.stop_background()
         pygame.display.quit()
 
         try:
@@ -254,6 +259,9 @@ class ArcadeMenu:
             self.player = (
                 players.get_active_player()
             )
+
+            self.audio.refresh_preferences()
+            self.audio.play_background("arcade")
 
             self.clock.tick(FPS)
 
@@ -343,6 +351,8 @@ class ArcadeMenu:
     # ------------------------------------
 
     def choose_option(self):
+
+        self.audio.play_effect("menu_select")
 
         if self.in_games_menu:
             self.choose_game()
@@ -1261,6 +1271,7 @@ class ArcadeMenu:
 
             self.clock.tick(FPS)
 
+        self.audio.stop_all()
         pygame.quit()
 
 
