@@ -1,4 +1,3 @@
-
 import pygame
 import random
 import math
@@ -14,6 +13,7 @@ if str(PROJECT_DIR) not in sys.path:
 from backend import players
 from backend import scores
 from backend import database
+from backend.audio import ArcadeAudio
 
 
 # ----------------------------------------
@@ -137,6 +137,10 @@ class PongGame:
 
         self.running = True
 
+        # Audio for Pong.
+        self.audio = ArcadeAudio()
+        self.audio.play_background("pong")
+
         self.menu_options = [
             "EASY",
             "MEDIUM",
@@ -196,6 +200,9 @@ class PongGame:
         ):
 
             self.achievement_queue.append(name)
+
+            # Play the achievement sound.
+            self.audio.play_effect("achievement")
 
             print(
                 "Achievement unlocked:",
@@ -600,6 +607,9 @@ class PongGame:
             self.ball_dy / magnitude
         ) * self.ball_speed
 
+        # Play a sound on every paddle hit.
+        self.audio.play_effect("pong_bounce")
+
     # ------------------------------------
     # UPDATE BALL
     # ------------------------------------
@@ -752,6 +762,9 @@ class PongGame:
                 self.achievement_queue.append(
                     achievement
                 )
+
+                # Play the sound for general achievements.
+                self.audio.play_effect("achievement")
 
                 print(
                     "Achievement unlocked:",
@@ -1378,12 +1391,14 @@ class PongGame:
 
             self.draw()
 
+        # Stop Pong audio before returning to the arcade.
+        self.audio.stop_all()
         pygame.quit()
 
 
 # ----------------------------------------
 # START GAME
-# ------------------------------------
+# ----------------------------------------
 
 if __name__ == "__main__":
 
