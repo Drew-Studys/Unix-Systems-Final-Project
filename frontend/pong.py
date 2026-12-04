@@ -88,6 +88,26 @@ SELECT_KEYS = (
 
 
 # ----------------------------------------
+# DISPLAY SETUP
+# ----------------------------------------
+
+def create_arcade_display():
+
+    display_info = pygame.display.Info()
+
+    if (
+        display_info.current_w == 1024
+        and display_info.current_h == 600
+    ):
+        return pygame.display.set_mode(
+            (WIDTH, HEIGHT),
+            pygame.SCALED | pygame.FULLSCREEN
+        )
+
+    return pygame.display.set_mode((WIDTH, HEIGHT))
+
+
+# ----------------------------------------
 # PONG GAME
 # ----------------------------------------
 
@@ -98,9 +118,7 @@ class PongGame:
         pygame.init()
         pygame.joystick.init()
 
-        self.screen = pygame.display.set_mode(
-            (WIDTH, HEIGHT)
-        )
+        self.screen = create_arcade_display()
 
         pygame.display.set_caption(
             "IUP Arcade - Pong"
@@ -137,7 +155,6 @@ class PongGame:
 
         self.running = True
 
-        # Audio for Pong.
         self.audio = ArcadeAudio()
         self.audio.play_background("pong")
 
@@ -200,8 +217,6 @@ class PongGame:
         ):
 
             self.achievement_queue.append(name)
-
-            # Play the achievement sound.
             self.audio.play_effect("achievement")
 
             print(
@@ -607,7 +622,6 @@ class PongGame:
             self.ball_dy / magnitude
         ) * self.ball_speed
 
-        # Play a sound on every paddle hit.
         self.audio.play_effect("pong_bounce")
 
     # ------------------------------------
@@ -763,7 +777,6 @@ class PongGame:
                     achievement
                 )
 
-                # Play the sound for general achievements.
                 self.audio.play_effect("achievement")
 
                 print(
@@ -1391,14 +1404,13 @@ class PongGame:
 
             self.draw()
 
-        # Stop Pong audio before returning to the arcade.
         self.audio.stop_all()
         pygame.quit()
 
 
 # ----------------------------------------
 # START GAME
-# ----------------------------------------
+# ------------------------------------
 
 if __name__ == "__main__":
 
