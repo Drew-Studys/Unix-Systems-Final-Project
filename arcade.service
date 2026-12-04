@@ -1,0 +1,11 @@
+[Unit]
+Description=Raspberry Pi Arcade System
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+WorkingDirectory=ARCADE_PATH
+ExecStart=/bin/bash "ARCADE_PATH/launch.sh"
+Restart=on-failure
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
