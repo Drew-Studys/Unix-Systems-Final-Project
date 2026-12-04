@@ -1,4 +1,3 @@
-
 import pygame
 import random
 import math
@@ -14,6 +13,7 @@ if str(PROJECT_DIR) not in sys.path:
 from backend import players
 from backend import scores
 from backend import database
+from backend.audio import ArcadeAudio
 
 
 # ----------------------------------------
@@ -81,6 +81,26 @@ ENEMY_POINTS = [80, 50, 30]
 
 
 # ----------------------------------------
+# DISPLAY SETUP
+# ----------------------------------------
+
+def create_arcade_display():
+
+    display_info = pygame.display.Info()
+
+    if (
+        display_info.current_w == 1024
+        and display_info.current_h == 600
+    ):
+        return pygame.display.set_mode(
+            (WIDTH, HEIGHT),
+            pygame.SCALED | pygame.FULLSCREEN
+        )
+
+    return pygame.display.set_mode((WIDTH, HEIGHT))
+
+
+# ----------------------------------------
 # GALAGA
 # ----------------------------------------
 
@@ -91,9 +111,7 @@ class GalagaGame:
         pygame.init()
         pygame.joystick.init()
 
-        self.screen = pygame.display.set_mode(
-            (WIDTH, HEIGHT)
-        )
+        self.screen = create_arcade_display()
 
         pygame.display.set_caption(
             "IUP Arcade - Galaga"
@@ -129,6 +147,9 @@ class GalagaGame:
             self.joysticks.append(joystick)
 
         self.running = True
+
+        self.audio = ArcadeAudio()
+        self.audio.play_background("galaga")
 
         self.state = "MENU"
         self.menu_selection = 0
@@ -185,6 +206,7 @@ class GalagaGame:
 
         if database.unlock_achievement(player_id, name):
             self.achievement_queue.append(name)
+            self.audio.play_effect("achievement")
             print("Achievement unlocked:", name)
 
     def update_achievement_notification(self):
@@ -413,6 +435,7 @@ class GalagaGame:
         })
 
         self.fire_timer = FIRE_DELAY
+        self.audio.play_effect("galaga_laser")
 
     def enemy_shoot(self):
 
@@ -807,6 +830,7 @@ class GalagaGame:
             ):
 
                 self.achievement_queue.append(achievement)
+                self.audio.play_effect("achievement")
                 print(
                     "Achievement unlocked:",
                     achievement
@@ -1578,6 +1602,7 @@ class GalagaGame:
             self.update_achievement_notification()
             self.draw()
 
+        self.audio.stop_all()
         pygame.quit()
 
 
