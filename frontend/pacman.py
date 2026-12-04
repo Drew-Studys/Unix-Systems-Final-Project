@@ -1,4 +1,3 @@
-
 import pygame
 import random
 import math
@@ -18,6 +17,7 @@ if str(PROJECT_DIR) not in sys.path:
 from backend import players
 from backend import scores
 from backend import database
+from backend.audio import ArcadeAudio
 
 
 # ----------------------------------------
@@ -191,6 +191,9 @@ class PacmanGame:
         self.player = players.get_active_player()
         self.running = True
 
+        self.audio = ArcadeAudio()
+        self.audio.play_background("pacman")
+
         self.joysticks = []
 
         for index in range(pygame.joystick.get_count()):
@@ -244,6 +247,7 @@ class PacmanGame:
 
         if database.unlock_achievement(player_id, name):
             self.achievement_queue.append(name)
+            self.audio.play_effect("achievement")
             print("Achievement unlocked:", name)
 
     def update_achievement_notification(self):
@@ -578,12 +582,14 @@ class PacmanGame:
 
             self.dots.remove(self.position)
             self.score += 10
+            self.audio.play_effect("pacman_chomp")
 
         # Eat power pellet
         if self.position in self.power_pellets:
 
             self.power_pellets.remove(self.position)
             self.score += 50
+            self.audio.play_effect("pacman_chomp")
 
             self.power_end = (
                 pygame.time.get_ticks() + 8000
@@ -879,6 +885,7 @@ class PacmanGame:
 
             for achievement in self.result["achievements"]:
                 self.achievement_queue.append(achievement)
+                self.audio.play_effect("achievement")
                 print(
                     "Achievement unlocked:",
                     achievement
@@ -1521,6 +1528,7 @@ class PacmanGame:
             self.draw(player_delay, ghost_delay)
             self.clock.tick(FPS)
 
+        self.audio.stop_all()
         pygame.quit()
 
 
