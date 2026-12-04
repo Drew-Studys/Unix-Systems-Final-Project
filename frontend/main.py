@@ -12,6 +12,10 @@ if str(PROJECT_DIR) not in sys.path:
 from backend import players
 
 
+# ----------------------------------------
+# CONFIGURATION
+# ----------------------------------------
+
 WIDTH = 960
 HEIGHT = 700
 FPS = 60
@@ -24,6 +28,7 @@ GRAY = (148, 163, 184)
 CYAN = (103, 232, 249)
 GREEN = (74, 222, 128)
 RED = (251, 113, 133)
+BLUE = (37, 99, 235)
 MAGENTA = (255, 72, 218)
 DARK = (7, 9, 27)
 GOLD = (255, 208, 65)
@@ -69,6 +74,10 @@ SELECT_KEYS = (
     pygame.K_SPACE
 )
 
+
+# ----------------------------------------
+# ARCADE MENU
+# ----------------------------------------
 
 class ArcadeMenu:
 
@@ -357,31 +366,47 @@ class ArcadeMenu:
 
     def get_option_rects(self):
 
-        # Game cards are a 2 x 3 grid. Their rectangles
-        # are also used by the existing mouse controls.
+        # Game cards are displayed in a 2 x 3 grid.
+        # These rectangles are also used by the mouse.
+
         if self.in_games_menu:
+
             rects = []
 
             for index in range(6):
+
                 column = index % 3
                 row = index // 3
-                rects.append(pygame.Rect(
-                    105 + column * 255,
-                    192 + row * 204,
-                    240,
-                    185
-                ))
 
-            rects.append(pygame.Rect(335, 600, 290, 35))
+                rects.append(
+                    pygame.Rect(
+                        105 + column * 255,
+                        192 + row * 204,
+                        240,
+                        185
+                    )
+                )
+
+            rects.append(
+                pygame.Rect(
+                    335, 600, 290, 35
+                )
+            )
+
             return rects
 
         return [
-            pygame.Rect(240, 212 + index * 63, 480, 53)
+            pygame.Rect(
+                240,
+                212 + index * 63,
+                480,
+                53
+            )
             for index in range(len(MAIN_OPTIONS))
         ]
 
     # ------------------------------------
-    # NEON BACKGROUND AND DECORATION
+    # NEON BOXES
     # ------------------------------------
 
     def neon_box(
@@ -393,8 +418,8 @@ class ArcadeMenu:
         selected=False
     ):
 
-        # Pygame primitives: no extra packages or images.
         if selected:
+
             for inflate, alpha in (
                 (20, 18),
                 (12, 28),
@@ -439,11 +464,16 @@ class ArcadeMenu:
             border_radius=radius
         )
 
+    # ------------------------------------
+    # BACKGROUND
+    # ------------------------------------
+
     def draw_background(self):
 
         self.screen.fill(DARK)
 
         # Subtle horizontal scanlines.
+
         for y in range(0, HEIGHT, 5):
 
             pygame.draw.line(
@@ -453,7 +483,8 @@ class ArcadeMenu:
                 (WIDTH, y)
             )
 
-        # Perspective floor grid, like an arcade cabinet backdrop.
+        # Perspective arcade floor.
+
         horizon = 535
 
         for x in range(-550, 1600, 105):
@@ -482,7 +513,8 @@ class ArcadeMenu:
                 1
             )
 
-        # The outer frame is decorative and never interactive.
+        # Neon outer border.
+
         pygame.draw.rect(
             self.screen,
             CYAN,
@@ -507,9 +539,12 @@ class ArcadeMenu:
             3
         )
 
+    # ------------------------------------
+    # DECORATIVE ARCADE CABINET
+    # ------------------------------------
+
     def draw_cabinet(self, x, y, accent):
 
-        # Simple pixel-style arcade cabinet silhouette.
         pygame.draw.polygon(
             self.screen,
             (24, 29, 65),
@@ -589,7 +624,7 @@ class ArcadeMenu:
         )
 
     # ------------------------------------
-    # GAME CARD PIXEL ART
+    # PIXEL ART HELPER
     # ------------------------------------
 
     def pixel(self, x, y, color, size=14):
@@ -606,10 +641,18 @@ class ArcadeMenu:
             border_radius=2
         )
 
+    # ------------------------------------
+    # GAME CARD ARTWORK
+    # ------------------------------------
+
     def draw_game_art(self, game, rect):
 
         cx = rect.centerx
         cy = rect.y + 67
+
+        # --------------------------------
+        # SNAKE
+        # --------------------------------
 
         if game == "SNAKE":
 
@@ -662,6 +705,10 @@ class ArcadeMenu:
                 (cx + 67, cy - 4),
                 3
             )
+
+        # --------------------------------
+        # PAC-MAN
+        # --------------------------------
 
         elif game == "PAC-MAN":
 
@@ -720,6 +767,10 @@ class ArcadeMenu:
                     2
                 )
 
+        # --------------------------------
+        # PONG
+        # --------------------------------
+
         elif game == "PONG":
 
             pygame.draw.line(
@@ -748,6 +799,10 @@ class ArcadeMenu:
                 (cx + 15, cy + 2),
                 9
             )
+
+        # --------------------------------
+        # GALAGA
+        # --------------------------------
 
         elif game == "GALAGA":
 
@@ -802,6 +857,10 @@ class ArcadeMenu:
                 3
             )
 
+        # --------------------------------
+        # TETRIS
+        # --------------------------------
+
         elif game == "TETRIS":
 
             blocks = [
@@ -831,6 +890,10 @@ class ArcadeMenu:
                     color,
                     17
                 )
+
+        # --------------------------------
+        # 2048
+        # --------------------------------
 
         elif game == "2048":
 
