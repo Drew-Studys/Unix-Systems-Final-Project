@@ -1243,7 +1243,7 @@ class SnakeGame:
 
                 key = event.key
 
-                if key == pygame.K_ESCAPE:
+                if key in (pygame.K_ESCAPE, pygame.K_KP0):
 
                     self.running = False
 

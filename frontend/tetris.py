@@ -1280,7 +1280,7 @@ class TetrisGame:
 
     def key_down(self, key):
 
-        if key == pygame.K_ESCAPE:
+        if key in (pygame.K_ESCAPE, pygame.K_KP0):
 
             if self.state == "MENU":
 

@@ -1432,7 +1432,7 @@ class PacmanGame:
 
             elif event.type == pygame.KEYDOWN:
 
-                if event.key == pygame.K_ESCAPE:
+                if event.key in (pygame.K_ESCAPE, pygame.K_KP0):
                     self.running = False
 
                 elif event.key in MOVE_KEYS:
